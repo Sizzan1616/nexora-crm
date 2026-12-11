@@ -1,0 +1,233 @@
+{% extends 'base.html' %}
+{% block title %}Products & Inventory - NEXORA CRM{% endblock %}
+{% block page_title %}Products & Stock Catalog{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header" style="flex-wrap: wrap; gap: 16px;">
+    <div>
+      <h3 class="card-title">Commercial Inventory & SKUs</h3>
+      <p class="card-subtitle">Maintain real-time inventory tracking, unit pricing and stock depletion warnings</p>
+    </div>
+    <button class="btn btn-primary" data-modal-target="newProductModal">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+      Add Product
+    </button>
+  </div>
+
+  <!-- Filter & Search Bar -->
+  <form method="GET" action="{{ url_for('products.list_products') }}" style="display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap;">
+    <div style="flex-grow: 1; min-width: 240px;">
+      <input type="text" name="search" class="form-control" placeholder="Search by product name, SKU or category..." value="{{ search }}">
+    </div>
+    <div style="width: 170px;">
+      <select name="category" class="form-control" onchange="this.form.submit()">
+        <option value="">All Categories</option>
+        {% for cat in categories %}
+          <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="width: 170px;">
+      <select name="stock" class="form-control" onchange="this.form.submit()">
+        <option value="">All Stock Levels</option>
+        <option value="low" {% if filter_stock == 'low' %}selected{% endif %}>⚠️ Low Stock ({{ low_stock_count }})</option>
+      </select>
+    </div>
+    <button type="submit" class="btn btn-secondary">Filter</button>
+    {% if search or selected_category or filter_stock %}
+      <a href="{{ url_for('products.list_products') }}" class="btn btn-secondary">Clear</a>
+    {% endif %}
+  </form>
+
+  {% if products %}
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Product Name</th>
+            <th>SKU</th>
+            <th>Category</th>
+            <th>Unit Price</th>
+            <th>In Stock</th>
+            <th>Threshold</th>
+            <th>Status</th>
+            <th style="text-align: right;">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in products %}
+            <tr>
+              <td>
+                <strong>{{ p.name }}</strong>
+                {% if p.description %}
+                  <div style="font-size: 0.75rem; color: var(--text-secondary); max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ p.description }}</div>
+                {% endif %}
+              </td>
+              <td><code>{{ p.sku }}</code></td>
+              <td><span class="badge badge-neutral">{{ p.category }}</span></td>
+              <td><strong>{{ p.price|currency_inr }}</strong></td>
+              <td>
+                <span style="font-size: 0.95rem; font-weight: 700; {% if p.is_low_stock %}color: var(--danger);{% endif %}">
+                  {{ p.stock_quantity }}
+                </span>
+              </td>
+              <td style="color: var(--text-secondary);">{{ p.low_stock_threshold }}</td>
+              <td>
+                {% if p.is_low_stock %}
+                  <span class="badge badge-danger">Low Stock</span>
+                {% else %}
+                  <span class="badge badge-success">In Stock</span>
+                {% endif %}
+              </td>
+              <td style="text-align: right;">
+                <div style="display: inline-flex; gap: 6px;">
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="openEditProduct({{ p.id }}, '{{ p.name|escape }}', '{{ p.sku }}', '{{ p.category }}', {{ p.price }}, {{ p.stock_quantity }}, {{ p.low_stock_threshold }}, '{{ p.description|default('', true)|escape }}')">Edit</button>
+                  <form method="POST" action="{{ url_for('products.delete_product', id=p.id) }}" onsubmit="return confirm('Delete product {{ p.name }}?');" style="display: inline;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-secondary btn-sm" style="color: var(--danger); border-color: #FECACA;">Delete</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div style="text-align: center; padding: 60px 20px; background: var(--bg-surface-subtle); border-radius: var(--radius-md); border: 1px dashed var(--border-color);">
+      <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 16px;">No products match the selected criteria.</p>
+      <button class="btn btn-primary" data-modal-target="newProductModal">Add First Product</button>
+    </div>
+  {% endif %}
+</div>
+
+<!-- New Product Modal -->
+<div class="modal-backdrop" id="newProductModal">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h3 class="modal-title">Add Inventory Item</h3>
+      <button type="button" class="modal-close">&times;</button>
+    </div>
+    <form method="POST" action="{{ url_for('products.create_product') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Product Name <span style="color: var(--danger);">*</span></label>
+            <input type="text" name="name" class="form-control" required placeholder="e.g. 15kW Industrial Drive">
+          </div>
+          <div class="form-group">
+            <label class="form-label">SKU Code <span style="color: var(--danger);">*</span></label>
+            <input type="text" name="sku" class="form-control" required placeholder="e.g. VFD-15KW-01">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Category</label>
+            <input type="text" name="category" class="form-control" placeholder="e.g. Drives & Motors" value="General">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Unit Price (₹) <span style="color: var(--danger);">*</span></label>
+            <input type="number" step="0.01" name="price" class="form-control" required placeholder="0.00">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Initial Stock Quantity</label>
+            <input type="number" name="stock_quantity" class="form-control" value="0">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Low Stock Alert Threshold</label>
+            <input type="number" name="low_stock_threshold" class="form-control" value="5">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Description & Technical Specifications</label>
+          <textarea name="description" class="form-control" placeholder="Brief technical summary..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary modal-close">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Product</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Product Modal -->
+<div class="modal-backdrop" id="editProductModal">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h3 class="modal-title">Edit Product</h3>
+      <button type="button" class="modal-close">&times;</button>
+    </div>
+    <form method="POST" id="editProductForm">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Product Name</label>
+            <input type="text" name="name" id="edit_name" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">SKU Code</label>
+            <input type="text" name="sku" id="edit_sku" class="form-control" required>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Category</label>
+            <input type="text" name="category" id="edit_category" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Unit Price (₹)</label>
+            <input type="number" step="0.01" name="price" id="edit_price" class="form-control" required>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Stock Quantity</label>
+            <input type="number" name="stock_quantity" id="edit_stock_quantity" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Low Stock Threshold</label>
+            <input type="number" name="low_stock_threshold" id="edit_low_stock_threshold" class="form-control">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <textarea name="description" id="edit_description" class="form-control"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary modal-close">Cancel</button>
+        <button type="submit" class="btn btn-primary">Update Product</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  function openEditProduct(id, name, sku, category, price, stock, threshold, desc) {
+    document.getElementById('editProductForm').action = `/client/products/${id}/edit`;
+    document.getElementById('edit_name').value = name;
+    document.getElementById('edit_sku').value = sku;
+    document.getElementById('edit_category').value = category;
+    document.getElementById('edit_price').value = price;
+    document.getElementById('edit_stock_quantity').value = stock;
+    document.getElementById('edit_low_stock_threshold').value = threshold;
+    document.getElementById('edit_description').value = desc;
+    openModal('editProductModal');
+  }
+</script>
+{% endblock %}
+

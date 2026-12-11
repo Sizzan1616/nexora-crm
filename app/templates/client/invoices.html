@@ -1,0 +1,239 @@
+{% extends 'base.html' %}
+{% block title %}GST Invoices & Billing - NEXORA CRM{% endblock %}
+{% block page_title %}Invoicing & Accounts Receivable{% endblock %}
+
+{% block content %}
+<!-- Metrics Summary -->
+<div class="metrics-grid" style="margin-bottom: 24px;">
+  <div class="metric-card">
+    <div>
+      <div class="metric-title">Total Invoiced Volume</div>
+      <div class="metric-value">{{ total_invoiced|currency_inr }}</div>
+      <div class="metric-sub"><span class="badge badge-neutral">{{ invoices|length }} Invoices Issued</span></div>
+    </div>
+    <div class="metric-icon-box indigo">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+    </div>
+  </div>
+
+  <div class="metric-card">
+    <div>
+      <div class="metric-title">Pending Receivables</div>
+      <div class="metric-value">{{ pending_amount|currency_inr }}</div>
+      <div class="metric-sub"><span class="badge badge-warning">Awaiting Settlement</span></div>
+    </div>
+    <div class="metric-icon-box amber">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+    </div>
+  </div>
+
+  <div class="metric-card">
+    <div>
+      <div class="metric-title">Collected Revenues</div>
+      <div class="metric-value">{{ paid_amount|currency_inr }}</div>
+      <div class="metric-sub"><span class="badge badge-success">Cleared Into Bank</span></div>
+    </div>
+    <div class="metric-icon-box green">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v12M15 9.5H9.5a2.5 2.5 0 0 0 0 5H14a2.5 2.5 0 0 1 0 5H9"></path></svg>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header" style="flex-wrap: wrap; gap: 16px;">
+    <div>
+      <h3 class="card-title">Commercial Tax Invoices</h3>
+      <p class="card-subtitle">Generate GST-compliant tax invoices, track payment milestones, and print bills</p>
+    </div>
+    <button class="btn btn-primary" data-modal-target="newInvoiceModal">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+      Generate Invoice
+    </button>
+  </div>
+
+  <!-- Search & Filters -->
+  <form method="GET" action="{{ url_for('invoices.list_invoices') }}" style="display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap;">
+    <div style="flex-grow: 1; min-width: 240px;">
+      <input type="text" name="search" class="form-control" placeholder="Search invoice #, customer or company..." value="{{ search }}">
+    </div>
+    <div style="width: 170px;">
+      <select name="status" class="form-control" onchange="this.form.submit()">
+        <option value="">All Statuses</option>
+        <option value="Pending" {% if status == 'Pending' %}selected{% endif %}>Pending</option>
+        <option value="Overdue" {% if status == 'Overdue' %}selected{% endif %}>Overdue</option>
+        <option value="Paid" {% if status == 'Paid' %}selected{% endif %}>Paid</option>
+        <option value="Draft" {% if status == 'Draft' %}selected{% endif %}>Draft</option>
+      </select>
+    </div>
+    <button type="submit" class="btn btn-secondary">Filter</button>
+    {% if search or status %}
+      <a href="{{ url_for('invoices.list_invoices') }}" class="btn btn-secondary">Clear</a>
+    {% endif %}
+  </form>
+
+  {% if invoices %}
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Invoice #</th>
+            <th>Customer</th>
+            <th>Issue Date</th>
+            <th>Due Date</th>
+            <th>Tax (GST)</th>
+            <th>Total Amount</th>
+            <th>Status</th>
+            <th style="text-align: right;">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for inv in invoices %}
+            <tr>
+              <td>
+                <a href="{{ url_for('invoices.invoice_detail', id=inv.id) }}"><strong>{{ inv.invoice_number }}</strong></a>
+              </td>
+              <td>
+                <a href="{{ url_for('customers.customer_detail', id=inv.customer.id) }}">{{ inv.customer.name }}</a>
+                {% if inv.customer.company %}<div style="font-size: 0.75rem; color: var(--text-secondary);">{{ inv.customer.company }}</div>{% endif %}
+              </td>
+              <td>{{ inv.issue_date|date_format }}</td>
+              <td>
+                <span style="{% if inv.is_overdue %}color: var(--danger); font-weight: 600;{% endif %}">
+                  {{ inv.due_date|date_format }}
+                </span>
+              </td>
+              <td style="font-size: 0.85rem; color: var(--text-secondary);">
+                {{ inv.tax_rate }}% ({{ inv.tax_amount|currency_inr }})
+              </td>
+              <td><strong>{{ inv.total_amount|currency_inr }}</strong></td>
+              <td>
+                <span class="badge {% if inv.status == 'Paid' %}badge-success{% elif inv.is_overdue %}badge-danger{% elif inv.status == 'Pending' %}badge-warning{% else %}badge-neutral{% endif %}">
+                  {{ inv.status if not inv.is_overdue else 'Overdue' }}
+                </span>
+              </td>
+              <td style="text-align: right;">
+                <div style="display: inline-flex; gap: 6px;">
+                  {% if inv.status != 'Paid' %}
+                    <a href="{{ url_for('main.email_generator', customer_id=inv.customer_id, invoice_id=inv.id, type='payment_reminder') }}" class="btn btn-secondary btn-sm" style="color: var(--primary); border-color: #C7D2FE;" title="Draft AI Payment Reminder">⚡ Reminder</a>
+                  {% endif %}
+                  <a href="{{ url_for('invoices.invoice_detail', id=inv.id) }}" class="btn btn-secondary btn-sm" title="View Print View">Print View</a>
+                  <form method="POST" action="{{ url_for('invoices.update_status', id=inv.id) }}" style="display: inline;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    {% if inv.status != 'Paid' %}
+                      <input type="hidden" name="status" value="Paid">
+                      <button type="submit" class="btn btn-success btn-sm">Mark Paid</button>
+                    {% else %}
+                      <input type="hidden" name="status" value="Pending">
+                      <button type="submit" class="btn btn-secondary btn-sm">Reopen</button>
+                    {% endif %}
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div style="text-align: center; padding: 60px 20px; background: var(--bg-surface-subtle); border-radius: var(--radius-md); border: 1px dashed var(--border-color);">
+      <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 16px;">No invoices found matching criteria.</p>
+      <button class="btn btn-primary" data-modal-target="newInvoiceModal">Generate First Invoice</button>
+    </div>
+  {% endif %}
+</div>
+
+<!-- New Invoice Modal -->
+<div class="modal-backdrop" id="newInvoiceModal">
+  <div class="modal-dialog" style="max-width: 720px;">
+    <div class="modal-header">
+      <h3 class="modal-title">Generate Tax Invoice</h3>
+      <button type="button" class="modal-close">&times;</button>
+    </div>
+    <form method="POST" action="{{ url_for('invoices.create_invoice') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Client / Customer Account <span style="color: var(--danger);">*</span></label>
+            <select name="customer_id" class="form-control" required>
+              <option value="">-- Choose Account --</option>
+              {% for c in customers %}
+                <option value="{{ c.id }}">{{ c.name }} ({{ c.company or 'Direct' }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">GST / Tax Rate (%)</label>
+            <select name="tax_rate" class="form-control">
+              <option value="18.00" selected>18% (Standard GST - Goods & Services)</option>
+              <option value="12.00">12% (Standard MSME Rate)</option>
+              <option value="5.00">5% (Concessional / Food / Essentials)</option>
+              <option value="28.00">28% (Luxury / Specific Goods)</option>
+              <option value="0.00">0% (Nil / Exempt / SEZ)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Issue Date</label>
+            <input type="date" name="issue_date" class="form-control" value="{{ today.strftime('%Y-%m-%d') }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Payment Due Date</label>
+            <input type="date" name="due_date" class="form-control">
+          </div>
+        </div>
+
+        <div style="margin: 20px 0 10px; border-top: 1px solid var(--border-color); padding-top: 16px;">
+          <h4 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 12px;">Invoice Line Items</h4>
+          
+          <div id="invoiceItemsContainer">
+            <!-- Row 1 -->
+            <div class="inv-item-row" style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+              <div>
+                <label style="font-size: 0.75rem; color: var(--text-secondary);">Item Description (including HSN/SAC if applicable)</label>
+                <input type="text" name="description[]" class="form-control" required placeholder="e.g. Industrial Control Panel (HSN 8537)">
+              </div>
+              <div>
+                <label style="font-size: 0.75rem; color: var(--text-secondary);">Quantity</label>
+                <input type="number" name="quantity[]" class="form-control" value="1" min="1">
+              </div>
+              <div>
+                <label style="font-size: 0.75rem; color: var(--text-secondary);">Unit Rate (₹)</label>
+                <input type="number" step="0.01" name="unit_price[]" class="form-control" required placeholder="0.00">
+              </div>
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-secondary btn-sm" onclick="addInvoiceRow()" style="margin-top: 6px;">+ Add Line Item</button>
+        </div>
+
+        <div class="form-group" style="margin-top: 16px;">
+          <label class="form-label">Payment Terms & Bank Details Note</label>
+          <textarea name="notes" class="form-control" placeholder="NEFT/RTGS Bank account details, UPI ID, terms of delivery..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary modal-close">Cancel</button>
+        <button type="submit" class="btn btn-primary">Generate Invoice</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  function addInvoiceRow() {
+    const container = document.getElementById('invoiceItemsContainer');
+    const firstRow = container.querySelector('.inv-item-row');
+    const clone = firstRow.cloneNode(true);
+    clone.querySelectorAll('input').forEach(input => {
+      if (input.name === 'quantity[]') input.value = '1';
+      else input.value = '';
+    });
+    container.appendChild(clone);
+  }
+</script>
+{% endblock %}

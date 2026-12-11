@@ -1,0 +1,1373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In - NEXORA CRM</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/favicon.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+
+  <script>
+    // Immediate Theme Apply before DOM paint to prevent flash
+    (function() {
+      try {
+        var savedTheme = localStorage.getItem("nexora_theme");
+        if (savedTheme === "dark") {
+          document.documentElement.setAttribute("data-theme", "dark");
+        } else if (savedTheme === "light") {
+          document.documentElement.removeAttribute("data-theme");
+        } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          document.documentElement.setAttribute("data-theme", "dark");
+        }
+      } catch(e) {}
+    })();
+  </script>
+
+  <style>
+    /* ==========================================================================
+       NEXORA AUTH SPLIT-SCREEN LAYOUT & PREMIUM STYLING
+       ========================================================================== */
+    :root {
+      --auth-primary: #4F46E5;
+      --auth-secondary: #6366F1;
+      --auth-accent: #06B6D4;
+      --auth-sidebar-dark: #090D1A;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans, 'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif);
+      margin: 0;
+      padding: 0;
+      background: var(--bg-app, #F8FAFC);
+      color: var(--text-main, #0F172A);
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .auth-split-wrapper {
+      display: flex;
+      min-height: 100vh;
+      width: 100vw;
+      position: relative;
+    }
+
+    /* --------------------------------------------------------------------------
+       LEFT PANEL (55% width, Premium Gradient & Slider)
+       -------------------------------------------------------------------------- */
+    .auth-left-panel {
+      flex: 0 0 55%;
+      width: 55%;
+      min-height: 100vh;
+      background: linear-gradient(145deg, #090D1A 0%, #131A2E 50%, #1E1B4B 100%);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 48px 56px;
+      color: #FFFFFF;
+      z-index: 1;
+    }
+
+    /* Ambient Glow Effects */
+    .auth-left-panel::before {
+      content: '';
+      position: absolute;
+      top: -120px;
+      left: -120px;
+      width: 420px;
+      height: 420px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(79, 70, 229, 0.35) 0%, rgba(6, 182, 212, 0.08) 60%, transparent 80%);
+      filter: blur(48px);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .auth-left-panel::after {
+      content: '';
+      position: absolute;
+      bottom: -100px;
+      right: -100px;
+      width: 480px;
+      height: 480px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(99, 102, 241, 0.3) 0%, rgba(6, 182, 212, 0.15) 50%, transparent 80%);
+      filter: blur(52px);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .left-header, .left-hero, .left-footer {
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Brand Logo & Name */
+    .brand-header-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: #FFFFFF;
+    }
+
+    .brand-logo-img {
+      width: 40px;
+      height: 40px;
+      filter: drop-shadow(0 4px 14px rgba(79, 70, 229, 0.5));
+      transition: transform 0.25s ease;
+    }
+
+    .brand-header-link:hover .brand-logo-img {
+      transform: scale(1.05);
+    }
+
+    .brand-name {
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #FFFFFF;
+    }
+
+    .brand-badge {
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 3px 7px;
+      background: rgba(99, 102, 241, 0.3);
+      border: 1px solid rgba(129, 140, 248, 0.4);
+      color: #A5B4FC;
+      border-radius: 6px;
+    }
+
+    /* Center Hero Area */
+    .left-hero {
+      max-width: 540px;
+      margin: auto 0;
+      padding: 32px 0;
+    }
+
+    .hero-headline {
+      font-size: 2.6rem;
+      font-weight: 800;
+      line-height: 1.18;
+      letter-spacing: -0.03em;
+      color: #FFFFFF;
+      margin-bottom: 12px;
+    }
+
+    .hero-cyan-tagline {
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: #06B6D4;
+      margin-bottom: 32px;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hero-cyan-tagline::before {
+      content: '';
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #06B6D4;
+      box-shadow: 0 0 10px #06B6D4;
+    }
+
+    /* Animated Slide Carousel */
+    .carousel-container {
+      position: relative;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 20px;
+      padding: 28px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+      min-height: 170px;
+    }
+
+    .carousel-slides-wrapper {
+      position: relative;
+      min-height: 88px;
+    }
+
+    .carousel-slide {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(12px);
+      transition: opacity 0.5s cubic-bezier(0.4, 0, 0.2, 1), transform 0.5s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.5s;
+      display: flex;
+      align-items: flex-start;
+      gap: 18px;
+      pointer-events: none;
+    }
+
+    .carousel-slide.active {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+      position: relative;
+      pointer-events: auto;
+    }
+
+    .slide-icon-box {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      background: linear-gradient(135deg, rgba(79, 70, 229, 0.25) 0%, rgba(6, 182, 212, 0.25) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #22D3EE;
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.25);
+    }
+
+    .slide-text-box {
+      flex: 1;
+    }
+
+    .slide-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: #FFFFFF;
+      margin-bottom: 6px;
+      letter-spacing: -0.01em;
+    }
+
+    .slide-subtitle {
+      font-size: 0.92rem;
+      line-height: 1.45;
+      color: #94A3B8;
+      font-weight: 400;
+    }
+
+    /* Carousel Navigation & Dots */
+    .carousel-nav-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .carousel-dots {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .carousel-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      border: none;
+      padding: 0;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .carousel-dot.active {
+      width: 24px;
+      background: linear-gradient(90deg, #4F46E5, #06B6D4);
+      box-shadow: 0 0 10px rgba(6, 182, 212, 0.6);
+    }
+
+    .carousel-arrows {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .carousel-arrow-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #E2E8F0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .carousel-arrow-btn:hover {
+      background: rgba(255, 255, 255, 0.15);
+      color: #FFFFFF;
+      border-color: rgba(255, 255, 255, 0.25);
+      transform: translateY(-1px);
+    }
+
+    /* Bottom Trust Bar */
+    .left-footer {
+      padding-top: 24px;
+    }
+
+    .trusted-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #94A3B8;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .trusted-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .trusted-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 9999px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: #CBD5E1;
+      backdrop-filter: blur(8px);
+    }
+
+    .trusted-pill svg {
+      color: #22D3EE;
+    }
+
+    /* --------------------------------------------------------------------------
+       RIGHT PANEL (45% width, Clean Modern Auth Form)
+       -------------------------------------------------------------------------- */
+    .auth-right-panel {
+      flex: 0 0 45%;
+      width: 45%;
+      min-height: 100vh;
+      background-color: var(--bg-surface, #FFFFFF);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+      padding: 48px 36px;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    /* Theme Toggle Positioned Top Right */
+    .auth-top-actions {
+      position: absolute;
+      top: 28px;
+      right: 32px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      z-index: 10;
+    }
+
+    .theme-toggle-pill {
+      background: var(--bg-surface-subtle, #F1F5F9);
+      border: 1px solid var(--border-color, #E2E8F0);
+      color: var(--text-secondary, #475569);
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .theme-toggle-pill:hover {
+      background: var(--border-color, #E2E8F0);
+      color: var(--text-main, #0F172A);
+      transform: translateY(-1px);
+    }
+
+    /* Form Container */
+    .auth-card-container {
+      width: 100%;
+      max-width: 430px;
+      margin: auto 0;
+    }
+
+    .auth-form-header {
+      margin-bottom: 28px;
+    }
+
+    .auth-logo-badge {
+      width: 44px;
+      height: 44px;
+      margin-bottom: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .auth-form-title {
+      font-size: 1.75rem;
+      font-weight: 800;
+      color: var(--text-main, #0F172A);
+      letter-spacing: -0.025em;
+      margin-bottom: 6px;
+    }
+
+    .auth-form-subtitle {
+      font-size: 0.92rem;
+      color: var(--text-secondary, #475569);
+      font-weight: 500;
+    }
+
+    /* Flash Messages */
+    .auth-flash-container {
+      margin-bottom: 22px;
+    }
+
+    .auth-alert {
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      animation: alertFadeIn 0.3s ease;
+    }
+
+    @keyframes alertFadeIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .auth-alert-danger {
+      background: #FEF2F2;
+      border: 1px solid #FECACA;
+      color: #DC2626;
+    }
+
+    .auth-alert-success {
+      background: #ECFDF5;
+      border: 1px solid #A7F3D0;
+      color: #059669;
+    }
+
+    .auth-alert-info {
+      background: #ECFEFF;
+      border: 1px solid #A5F3FC;
+      color: #0891B2;
+    }
+
+    .alert-close-btn {
+      background: none;
+      border: none;
+      color: inherit;
+      cursor: pointer;
+      font-size: 1.2rem;
+      line-height: 1;
+      padding: 0 4px;
+      opacity: 0.7;
+    }
+
+    .alert-close-btn:hover {
+      opacity: 1;
+    }
+
+    /* Form Fields */
+    .form-group-item {
+      margin-bottom: 20px;
+    }
+
+    .field-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .auth-form-label {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-main, #0F172A);
+      display: block;
+    }
+
+    .forgot-link-btn {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--primary, #4F46E5);
+      text-decoration: none;
+      transition: color 0.15s ease;
+    }
+
+    .forgot-link-btn:hover {
+      color: var(--primary-hover, #4338CA);
+      text-decoration: underline;
+    }
+
+    .auth-input-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-leading-icon {
+      position: absolute;
+      left: 14px;
+      color: var(--text-muted, #94A3B8);
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .auth-input {
+      width: 100%;
+      height: 48px;
+      padding: 10px 14px 10px 42px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      color: var(--text-main, #0F172A);
+      background-color: var(--bg-surface, #FFFFFF);
+      border: 1.5px solid var(--border-color, #CBD5E1);
+      border-radius: 12px;
+      outline: none;
+      transition: all 0.2s ease;
+    }
+
+    .auth-input:focus {
+      border-color: var(--primary, #4F46E5);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.18);
+      background-color: var(--bg-surface, #FFFFFF);
+    }
+
+    .auth-input-has-toggle {
+      padding-right: 44px;
+    }
+
+    .password-eye-toggle {
+      position: absolute;
+      right: 12px;
+      background: none;
+      border: none;
+      color: var(--text-muted, #94A3B8);
+      cursor: pointer;
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      transition: color 0.2s ease;
+    }
+
+    .password-eye-toggle:hover {
+      color: var(--text-main, #0F172A);
+    }
+
+    .field-error-msg {
+      color: var(--danger, #EF4444);
+      font-size: 0.8rem;
+      font-weight: 500;
+      margin-top: 6px;
+    }
+
+    /* Submit Button */
+    .auth-submit-btn {
+      width: 100%;
+      height: 48px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #4F46E5 0%, #6366F1 50%, #06B6D4 100%);
+      color: #FFFFFF;
+      font-size: 0.98rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 10px 20px -5px rgba(79, 70, 229, 0.4);
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .auth-submit-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 26px -4px rgba(79, 70, 229, 0.5);
+      filter: brightness(1.04);
+    }
+
+    .auth-submit-btn:active {
+      transform: translateY(0);
+    }
+
+    /* Bottom Switch Link */
+    .auth-switch-text {
+      text-align: center;
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border-color, #E2E8F0);
+      font-size: 0.88rem;
+      color: var(--text-secondary, #475569);
+    }
+
+    .auth-switch-link {
+      font-weight: 700;
+      color: var(--primary, #4F46E5);
+      text-decoration: none;
+    }
+
+    .auth-switch-link:hover {
+      text-decoration: underline;
+    }
+
+    /* Demo Credentials Box */
+    .demo-credentials-box {
+      margin-top: 24px;
+      background: var(--bg-surface-subtle, #F8FAFC);
+      border: 1.5px dashed var(--border-color, #CBD5E1);
+      border-radius: 14px;
+      padding: 16px;
+      font-size: 0.82rem;
+    }
+
+    .demo-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      color: var(--text-secondary, #475569);
+      font-weight: 600;
+    }
+
+    .demo-header-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .demo-click-hint {
+      font-size: 0.72rem;
+      color: var(--primary, #4F46E5);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .demo-cards-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .demo-role-card {
+      background: var(--bg-surface, #FFFFFF);
+      border: 1px solid var(--border-color, #E2E8F0);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      width: 100%;
+    }
+
+    .demo-role-card:hover {
+      border-color: var(--primary, #4F46E5);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 10px rgba(79, 70, 229, 0.1);
+    }
+
+    .demo-badge-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .demo-role-badge {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+
+    .badge-admin {
+      background: #FEE2E2;
+      color: #DC2626;
+    }
+
+    .badge-client {
+      background: #EEF2FF;
+      color: #4F46E5;
+    }
+
+    .demo-email-text {
+      font-size: 0.76rem;
+      color: var(--text-main, #0F172A);
+      font-weight: 600;
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .demo-pwd-text {
+      font-size: 0.72rem;
+      color: var(--text-muted, #94A3B8);
+      font-family: monospace;
+    }
+
+    /* --------------------------------------------------------------------------
+       DARK MODE ADJUSTMENTS
+       -------------------------------------------------------------------------- */
+    html[data-theme="dark"],
+    [data-theme="dark"] body {
+      background-color: #090D1A !important;
+      color: #F8FAFC !important;
+    }
+
+    [data-theme="dark"] .auth-right-panel {
+      background-color: #090D1A !important;
+      color: #F8FAFC !important;
+    }
+
+    [data-theme="dark"] .auth-form-title {
+      color: #F8FAFC !important;
+    }
+
+    [data-theme="dark"] .auth-form-subtitle {
+      color: #94A3B8 !important;
+    }
+
+    [data-theme="dark"] .auth-form-label {
+      color: #E2E8F0 !important;
+    }
+
+    [data-theme="dark"] .auth-input {
+      background-color: #131A2E !important;
+      border-color: #1E293B !important;
+      color: #F8FAFC !important;
+    }
+
+    [data-theme="dark"] .auth-input:focus {
+      border-color: #6366F1 !important;
+      background-color: #131A2E !important;
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25) !important;
+    }
+
+    [data-theme="dark"] .demo-credentials-box {
+      background: #131A2E !important;
+      border-color: #1E293B !important;
+    }
+
+    [data-theme="dark"] .demo-role-card {
+      background: #090D1A !important;
+      border-color: #1E293B !important;
+    }
+
+    [data-theme="dark"] .demo-role-card:hover {
+      border-color: #6366F1 !important;
+      background: #1E293B !important;
+    }
+
+    [data-theme="dark"] .demo-email-text {
+      color: #F1F5F9 !important;
+    }
+
+    [data-theme="dark"] .demo-pwd-text {
+      color: #94A3B8 !important;
+    }
+
+    [data-theme="dark"] .theme-toggle-pill {
+      background: #131A2E !important;
+      border-color: #1E293B !important;
+      color: #F1F5F9 !important;
+    }
+
+    [data-theme="dark"] .theme-toggle-pill:hover {
+      background: #1E293B !important;
+      color: #FFFFFF !important;
+    }
+
+    [data-theme="dark"] .auth-switch-text {
+      border-top-color: #1E293B !important;
+      color: #94A3B8 !important;
+    }
+
+    /* --------------------------------------------------------------------------
+       MOBILE RESPONSIVENESS (<768px)
+       Stack vertically. Left panel becomes compact top bar.
+       -------------------------------------------------------------------------- */
+    @media (max-width: 768px) {
+      .auth-split-wrapper {
+        flex-direction: column;
+        min-height: 100vh;
+      }
+
+      .auth-left-panel {
+        flex: none;
+        width: 100%;
+        min-height: auto;
+        padding: 24px 20px;
+        box-sizing: border-box;
+      }
+
+      .left-header {
+        margin-bottom: 14px;
+      }
+
+      .hero-headline {
+        font-size: 1.55rem;
+        margin-bottom: 4px;
+      }
+
+      .hero-cyan-tagline {
+        font-size: 0.88rem;
+        margin-bottom: 14px;
+      }
+
+      .carousel-container {
+        padding: 16px;
+        min-height: auto;
+      }
+
+      .slide-icon-box {
+        width: 42px;
+        height: 42px;
+      }
+
+      .slide-title {
+        font-size: 1.05rem;
+      }
+
+      .slide-subtitle {
+        font-size: 0.82rem;
+      }
+
+      .carousel-nav-row {
+        margin-top: 14px;
+        padding-top: 10px;
+      }
+
+      .left-footer {
+        display: none; /* Hide bottom pills on mobile to keep top bar compact */
+      }
+
+      .auth-right-panel {
+        flex: 1 1 auto;
+        width: 100%;
+        min-height: auto;
+        padding: 36px 20px 48px;
+        box-sizing: border-box;
+      }
+
+      .auth-top-actions {
+        top: 16px;
+        right: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="auth-split-wrapper">
+  
+  <!-- ======================================================================
+       LEFT PANEL: 55% Width Brand Showcase & Animated Carousel
+       ====================================================================== -->
+  <aside class="auth-left-panel">
+    
+    <!-- Top-Left Brand Logo & Name -->
+    <div class="left-header">
+      <a href="/" class="brand-header-link" aria-label="NEXORA CRM Home">
+        <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="NEXORA Logo" class="brand-logo-img">
+        <span class="brand-name">NEXORA</span>
+        <span class="brand-badge">CRM</span>
+      </a>
+    </div>
+
+    <!-- Center Hero Content & 4-Slide Animated Carousel -->
+    <div class="left-hero">
+      <h1 class="hero-headline">Smarter Business<br>Management</h1>
+      <div class="hero-cyan-tagline">
+        AI-Powered Growth Engine for Modern Indian Enterprises
+      </div>
+
+      <!-- Slide Carousel -->
+      <div class="carousel-container" id="authCarousel">
+        <div class="carousel-slides-wrapper">
+          
+          <!-- Slide 1: 360 Customer Intelligence -->
+          <div class="carousel-slide active" data-slide="0">
+            <div class="slide-icon-box">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+              </svg>
+            </div>
+            <div class="slide-text-box">
+              <h3 class="slide-title">360° Customer Intelligence</h3>
+              <p class="slide-subtitle">Manage all customers, leads & communications in one unified high-speed workspace</p>
+            </div>
+          </div>
+
+          <!-- Slide 2: Smart Sales Pipeline -->
+          <div class="carousel-slide" data-slide="1">
+            <div class="slide-icon-box">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+              </svg>
+            </div>
+            <div class="slide-text-box">
+              <h3 class="slide-title">Smart Sales Pipeline</h3>
+              <p class="slide-subtitle">Track every lead from first contact to closed deal with automated visual Kanban stages</p>
+            </div>
+          </div>
+
+          <!-- Slide 3: GST-Ready Invoicing -->
+          <div class="carousel-slide" data-slide="2">
+            <div class="slide-icon-box">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+                <line x1="2" y1="10" x2="22" y2="10"></line>
+                <line x1="6" y1="15" x2="10" y2="15"></line>
+                <line x1="14" y1="15" x2="18" y2="15"></line>
+              </svg>
+            </div>
+            <div class="slide-text-box">
+              <h3 class="slide-title">GST-Ready Invoicing</h3>
+              <p class="slide-subtitle">Instant invoices, automated payment reminders, UPI QR codes & seamless online collection</p>
+            </div>
+          </div>
+
+          <!-- Slide 4: AI Business Advisor -->
+          <div class="carousel-slide" data-slide="3">
+            <div class="slide-icon-box">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"></path>
+              </svg>
+            </div>
+            <div class="slide-text-box">
+              <h3 class="slide-title">AI Business Advisor</h3>
+              <p class="slide-subtitle">Get real-time revenue forecasts, smart deal advice, and automated growth recommendations</p>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Carousel Navigation Controls -->
+        <div class="carousel-nav-row">
+          <div class="carousel-dots" id="carouselDots">
+            <button type="button" class="carousel-dot active" data-index="0" aria-label="Slide 1"></button>
+            <button type="button" class="carousel-dot" data-index="1" aria-label="Slide 2"></button>
+            <button type="button" class="carousel-dot" data-index="2" aria-label="Slide 3"></button>
+            <button type="button" class="carousel-dot" data-index="3" aria-label="Slide 4"></button>
+          </div>
+          <div class="carousel-arrows">
+            <button type="button" class="carousel-arrow-btn" id="prevSlideBtn" aria-label="Previous Slide">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            </button>
+            <button type="button" class="carousel-arrow-btn" id="nextSlideBtn" aria-label="Next Slide">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom: Trusted by Indian MSMEs -->
+    <div class="left-footer">
+      <div class="trusted-label">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#22D3EE" stroke-width="2.5"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path></svg>
+        Trusted by 500+ Indian MSMEs
+      </div>
+      <div class="trusted-pills">
+        <span class="trusted-pill">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+          Apex Electricals
+        </span>
+        <span class="trusted-pill">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 21h18M3 7v14M21 7v14M6 7V3h12v4"></path></svg>
+          Kalyan Enterprises
+        </span>
+        <span class="trusted-pill">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="4" y="4" width="16" height="16" rx="2"></rect><rect x="9" y="9" width="6" height="6"></rect></svg>
+          Mehta Tech Solutions
+        </span>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- ======================================================================
+       RIGHT PANEL: 45% Width Clean Auth Form
+       ====================================================================== -->
+  <main class="auth-right-panel">
+    
+    <!-- Top-Right Theme Toggle Button -->
+    <div class="auth-top-actions">
+      <button type="button" class="theme-toggle-pill" id="themeToggleBtn" onclick="toggleAppTheme()" aria-label="Toggle Theme">
+        <svg id="themeIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Centered Form Container -->
+    <div class="auth-card-container">
+      
+      <!-- Form Header -->
+      <div class="auth-form-header">
+        <div class="auth-logo-badge">
+          <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="NEXORA" width="36" height="36">
+        </div>
+        <h2 class="auth-form-title">Welcome Back</h2>
+        <p class="auth-form-subtitle">Sign in to your business workspace</p>
+      </div>
+
+      <!-- Flash Messages -->
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="auth-flash-container">
+            {% for category, message in messages %}
+              <div class="auth-alert auth-alert-{{ category if category != 'error' else 'danger' }}">
+                <span>{{ message }}</span>
+                <button type="button" class="alert-close-btn" onclick="this.parentElement.remove()" aria-label="Close">&times;</button>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <!-- Login Form -->
+      <form id="loginForm" method="POST" action="{{ url_for('auth.login', next=request.args.get('next')) }}" novalidate>
+        {{ form.hidden_tag() }}
+
+        <!-- Email Field -->
+        <div class="form-group-item">
+          <div class="field-label-row">
+            <label class="auth-form-label" for="email">Business Email</label>
+          </div>
+          <div class="auth-input-wrapper">
+            <span class="input-leading-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                <polyline points="22,6 12,13 2,6"></polyline>
+              </svg>
+            </span>
+            {{ form.email(class="auth-input", placeholder="name@business.com", id="email", autofocus=True) }}
+          </div>
+          {% if form.email.errors %}
+            <div class="field-error-msg">{{ form.email.errors[0] }}</div>
+          {% endif %}
+        </div>
+
+        <!-- Password Field with Show/Hide Eye Toggle -->
+        <div class="form-group-item">
+          <div class="field-label-row">
+            <label class="auth-form-label" for="password">Password</label>
+            <a href="{{ url_for('auth.forgot_password') }}" class="forgot-link-btn">Forgot password?</a>
+          </div>
+          <div class="auth-input-wrapper">
+            <span class="input-leading-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+            </span>
+            {{ form.password(class="auth-input auth-input-has-toggle", placeholder="••••••••", id="password") }}
+            <button type="button" class="password-eye-toggle" id="passwordToggleBtn" aria-label="Toggle password visibility" onclick="togglePasswordVisibility('password', this)">
+              <svg class="eye-open-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              <svg class="eye-closed-icon" style="display:none;" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                <line x1="1" y1="1" x2="23" y2="23"></line>
+              </svg>
+            </button>
+          </div>
+          {% if form.password.errors %}
+            <div class="field-error-msg">{{ form.password.errors[0] }}</div>
+          {% endif %}
+        </div>
+
+        <!-- Submit Button -->
+        <div style="margin-top: 26px;">
+          {{ form.submit(class="auth-submit-btn", id="signInSubmitBtn", value="Sign In to Workspace") }}
+        </div>
+      </form>
+
+      <!-- Register Link -->
+      <div class="auth-switch-text">
+        New to NEXORA? <a href="{{ url_for('auth.register') }}" class="auth-switch-link">Create your business account</a>
+      </div>
+
+      <!-- Demo Accounts Box (Subtle, Dashed Border) -->
+      <div class="demo-credentials-box">
+        <div class="demo-header">
+          <div class="demo-header-title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="16" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12.01" y2="8"></line>
+            </svg>
+            <span>Demo Test Credentials</span>
+          </div>
+          <span class="demo-click-hint">⚡ 1-Click Instant Login</span>
+        </div>
+        <div class="demo-cards-grid">
+          <!-- Admin Account -->
+          <button type="button" class="demo-role-card" onclick="autoLogin('admin@nexoracrm.in', 'Admin@12345', 'Admin')">
+            <div class="demo-badge-row">
+              <span class="demo-role-badge badge-admin">Admin</span>
+              <span style="font-size: 0.72rem; color: #EF4444; font-weight: 700; display: flex; align-items: center; gap: 3px;">
+                Instant Login
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+              </span>
+            </div>
+            <span class="demo-email-text">admin@nexoracrm.in</span>
+            <span class="demo-pwd-text">Admin@12345</span>
+          </button>
+
+          <!-- Client Account -->
+          <button type="button" class="demo-role-card" onclick="autoLogin('demo@apexelectricals.in', 'Demo@12345', 'Client')">
+            <div class="demo-badge-row">
+              <span class="demo-role-badge badge-client">Client</span>
+              <span style="font-size: 0.72rem; color: #4F46E5; font-weight: 700; display: flex; align-items: center; gap: 3px;">
+                Instant Login
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+              </span>
+            </div>
+            <span class="demo-email-text">demo@apexelectricals.in</span>
+            <span class="demo-pwd-text">Demo@12345</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+</div>
+
+<!-- Scripts -->
+<script>
+  // ==========================================================================
+  // CAROUSEL SLIDER ENGINE (Auto-advance 4s, dots, pause-on-hover)
+  // ==========================================================================
+  (function initCarousel() {
+    const slides = document.querySelectorAll('.carousel-slide');
+    const dots = document.querySelectorAll('.carousel-dot');
+    const prevBtn = document.getElementById('prevSlideBtn');
+    const nextBtn = document.getElementById('nextSlideBtn');
+    const carouselContainer = document.getElementById('authCarousel');
+    
+    if (!slides.length) return;
+
+    let currentIndex = 0;
+    const totalSlides = slides.length;
+    let autoPlayInterval = null;
+
+    function goToSlide(index) {
+      if (index < 0) {
+        currentIndex = totalSlides - 1;
+      } else if (index >= totalSlides) {
+        currentIndex = 0;
+      } else {
+        currentIndex = index;
+      }
+
+      slides.forEach((slide, i) => {
+        if (i === currentIndex) {
+          slide.classList.add('active');
+        } else {
+          slide.classList.remove('active');
+        }
+      });
+
+      dots.forEach((dot, i) => {
+        if (i === currentIndex) {
+          dot.classList.add('active');
+        } else {
+          dot.classList.remove('active');
+        }
+      });
+    }
+
+    function startAutoPlay() {
+      stopAutoPlay();
+      autoPlayInterval = setInterval(() => {
+        goToSlide(currentIndex + 1);
+      }, 4000);
+    }
+
+    function stopAutoPlay() {
+      if (autoPlayInterval) {
+        clearInterval(autoPlayInterval);
+        autoPlayInterval = null;
+      }
+    }
+
+    // Attach Event Handlers
+    dots.forEach((dot) => {
+      dot.addEventListener('click', () => {
+        const targetIndex = parseInt(dot.getAttribute('data-index'), 10);
+        goToSlide(targetIndex);
+        startAutoPlay();
+      });
+    });
+
+    if (prevBtn) {
+      prevBtn.addEventListener('click', () => {
+        goToSlide(currentIndex - 1);
+        startAutoPlay();
+      });
+    }
+
+    if (nextBtn) {
+      nextBtn.addEventListener('click', () => {
+        goToSlide(currentIndex + 1);
+        startAutoPlay();
+      });
+    }
+
+    if (carouselContainer) {
+      carouselContainer.addEventListener('mouseenter', stopAutoPlay);
+      carouselContainer.addEventListener('mouseleave', startAutoPlay);
+    }
+
+    startAutoPlay();
+  })();
+
+  // ==========================================================================
+  // PASSWORD VISIBILITY TOGGLER
+  // ==========================================================================
+  function togglePasswordVisibility(fieldId, toggleBtn) {
+    const field = document.getElementById(fieldId);
+    if (!field) return;
+
+    const eyeOpen = toggleBtn.querySelector('.eye-open-icon');
+    const eyeClosed = toggleBtn.querySelector('.eye-closed-icon');
+
+    if (field.type === 'password') {
+      field.type = 'text';
+      if (eyeOpen) eyeOpen.style.display = 'none';
+      if (eyeClosed) eyeClosed.style.display = 'block';
+    } else {
+      field.type = 'password';
+      if (eyeOpen) eyeOpen.style.display = 'block';
+      if (eyeClosed) eyeClosed.style.display = 'none';
+    }
+  }
+
+  // ==========================================================================
+  // AUTO-LOGIN & CREDENTIALS FILL ENGINE
+  // ==========================================================================
+  function autoLogin(email, password, roleName) {
+    const emailField = document.getElementById('email');
+    const passwordField = document.getElementById('password');
+    const submitBtn = document.getElementById('signInSubmitBtn');
+
+    if (emailField && passwordField) {
+      emailField.value = email;
+      passwordField.value = password;
+      emailField.classList.add('flash-fill');
+      passwordField.classList.add('flash-fill');
+
+      if (submitBtn) {
+        submitBtn.value = `Signing in as ${roleName}...`;
+        // Click the submit button directly so Flask-WTF receives submit name & token
+        setTimeout(() => {
+          submitBtn.click();
+        }, 150);
+      } else {
+        const form = document.getElementById('loginForm');
+        if (form) form.submit();
+      }
+    }
+  }
+
+  function fillCredentials(email, password) {
+    const emailField = document.getElementById('email');
+    const passwordField = document.getElementById('password');
+    if (emailField) {
+      emailField.value = email;
+      emailField.classList.add('flash-fill');
+      setTimeout(() => emailField.classList.remove('flash-fill'), 400);
+    }
+    if (passwordField) {
+      passwordField.value = password;
+      passwordField.classList.add('flash-fill');
+      setTimeout(() => passwordField.classList.remove('flash-fill'), 400);
+    }
+  }
+
+  // ==========================================================================
+  // THEME TOGGLE ENGINE
+  // ==========================================================================
+  function toggleAppTheme() {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const nextDark = !isDark;
+    
+    if (nextDark) {
+      document.documentElement.setAttribute('data-theme', 'dark');
+      document.body.setAttribute('data-theme', 'dark');
+      localStorage.setItem('nexora_theme', 'dark');
+    } else {
+      document.documentElement.removeAttribute('data-theme');
+      document.body.removeAttribute('data-theme');
+      localStorage.setItem('nexora_theme', 'light');
+    }
+    updateThemeIcon(nextDark);
+  }
+
+  function updateThemeIcon(isDark) {
+    const themeIcon = document.getElementById('themeIcon');
+    if (!themeIcon) return;
+    if (isDark) {
+      // Sun Icon
+      themeIcon.innerHTML = '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>';
+    } else {
+      // Moon Icon
+      themeIcon.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+    }
+  }
+
+  (function initTheme() {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    updateThemeIcon(isDark);
+  })();
+</script>
+
+</body>
+</html>
+

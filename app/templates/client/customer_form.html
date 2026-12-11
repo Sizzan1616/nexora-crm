@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% block title %}{% if customer %}Edit {{ customer.name }}{% else %}New Customer{% endif %} - NEXORA CRM{% endblock %}
+{% block page_title %}{% if customer %}Edit Customer{% else %}Create New Customer{% endif %}{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 760px; margin: 0 auto;">
+  <div class="card-header">
+    <div>
+      <h3 class="card-title">{% if customer %}Edit Customer Record: {{ customer.name }}{% else %}Add Customer to Directory{% endif %}</h3>
+      <p class="card-subtitle">Keep contact and business identity records accurate</p>
+    </div>
+    <a href="{{ url_for('customers.list_customers') }}" class="btn btn-secondary btn-sm">&larr; Back to Directory</a>
+  </div>
+
+  <form method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Full Name or Key Contact <span style="color: var(--danger);">*</span></label>
+        <input type="text" name="name" class="form-control" required placeholder="e.g. Anand Mahindra" value="{{ customer.name if customer else '' }}">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Company / Enterprise Name</label>
+        <input type="text" name="company" class="form-control" placeholder="e.g. Mahindra Auto Parts Ltd" value="{{ customer.company if customer and customer.company else '' }}">
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input type="email" name="email" class="form-control" placeholder="contact@company.com" value="{{ customer.email if customer and customer.email else '' }}">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Phone / WhatsApp Number</label>
+        <input type="text" name="phone" class="form-control" placeholder="+91 98200 12345" value="{{ customer.phone if customer and customer.phone else '' }}">
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Customer Lifecycle Status</label>
+        <select name="status" class="form-control">
+          <option value="Active" {% if customer and customer.status == 'Active' %}selected{% endif %}>Active Account</option>
+          <option value="Lead" {% if customer and customer.status == 'Lead' %}selected{% endif %}>Prospective Lead</option>
+          <option value="Inactive" {% if customer and customer.status == 'Inactive' %}selected{% endif %}>Inactive</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Billing / Dispatch Address</label>
+      <textarea name="address" class="form-control" placeholder="Street, Industrial Estate, City, State, PIN Code">{{ customer.address if customer and customer.address else '' }}</textarea>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Internal Business Notes</label>
+      <textarea name="notes" class="form-control" placeholder="Payment preferences, key decision-makers, special requirements...">{{ customer.notes if customer and customer.notes else '' }}</textarea>
+    </div>
+
+    <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--border-color);">
+      <a href="{{ url_for('customers.list_customers') }}" class="btn btn-secondary">Cancel</a>
+      <button type="submit" class="btn btn-primary">
+        {% if customer %}Update Customer{% else %}Save Customer{% endif %}
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% block title %}System Settings - Platform Admin{% endblock %}
+{% block page_title %}Platform Configuration & Admin Profile{% endblock %}
+
+{% block content %}
+<div style="max-width: 800px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px;">
+  <!-- Admin Credentials -->
+  <div class="card" style="margin-bottom: 0;">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Super Administrator Profile</h3>
+        <p class="card-subtitle">Manage administrative identity and authentication credentials</p>
+      </div>
+    </div>
+
+    <form method="POST" action="{{ url_for('admin.settings') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Admin Name</label>
+          <input type="text" name="full_name" class="form-control" value="{{ current_user.full_name }}" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Admin Email</label>
+          <input type="email" class="form-control" value="{{ current_user.email }}" disabled style="background: #F3F4F6; color: var(--text-muted);">
+        </div>
+      </div>
+
+      <div class="form-group" style="max-width: 380px;">
+        <label class="form-label">Change Password</label>
+        <input type="password" name="new_password" class="form-control" placeholder="Leave empty to keep current password">
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; padding-top: 16px; border-top: 1px solid var(--border-color);">
+        <button type="submit" class="btn btn-primary">Update Admin Profile</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Production Integrations & Architecture Documentation -->
+  <div class="card" style="margin-bottom: 0;">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Production Integration Map & Requirements</h3>
+        <p class="card-subtitle">Transparent technical requirements for moving from local dev/college demo to enterprise production</p>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 16px; font-size: 0.88rem;">
+      <div style="padding: 14px; background: var(--bg-surface-subtle); border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
+        <div style="font-weight: 700; color: var(--text-main); margin-bottom: 4px; display: flex; align-items: center; gap: 6px;">
+          <span>📧</span> Transactional Email (SMTP / SendGrid / AWS SES)
+        </div>
+        <p style="color: var(--text-secondary); line-height: 1.5;">
+          Currently, automated email sending in the password reset workflow is safely bypassed to avoid phantom errors. In production, provide <code>MAIL_SERVER</code>, <code>MAIL_PORT</code>, <code>MAIL_USERNAME</code>, and <code>MAIL_PASSWORD</code> environment variables.
+        </p>
+      </div>
+
+      <div style="padding: 14px; background: var(--bg-surface-subtle); border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
+        <div style="font-weight: 700; color: var(--text-main); margin-bottom: 4px; display: flex; align-items: center; gap: 6px;">
+          <span>💳</span> Indian Payment Gateway (Razorpay / Cashfree)
+        </div>
+        <p style="color: var(--text-secondary); line-height: 1.5;">
+          For automatic invoice settlement via UPI and Net Banking webhooks, integrate Razorpay Standard Checkout by defining <code>RAZORPAY_KEY_ID</code> and <code>RAZORPAY_KEY_SECRET</code>.
+        </p>
+      </div>
+
+      <div style="padding: 14px; background: var(--bg-surface-subtle); border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
+        <div style="font-weight: 700; color: var(--text-main); margin-bottom: 4px; display: flex; align-items: center; gap: 6px;">
+          <span>🤖</span> Live AI Engine (Google Gemini / OpenAI)
+        </div>
+        <p style="color: var(--text-secondary); line-height: 1.5;">
+          The system comes equipped with an intelligent local heuristic assistant tuned for Indian MSMEs. To activate real-time generative capabilities, add <code>GEMINI_API_KEY</code> or <code>OPENAI_API_KEY</code> to <code>.env</code>.
+        </p>
+      </div>
+
+      <div style="padding: 14px; background: var(--bg-surface-subtle); border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
+        <div style="font-weight: 700; color: var(--text-main); margin-bottom: 4px; display: flex; align-items: center; gap: 6px;">
+          <span>🗄️</span> Production Database (PostgreSQL)
+        </div>
+        <p style="color: var(--text-secondary); line-height: 1.5;">
+          Configured out of the box to accept <code>DATABASE_URL=postgresql://user:pass@host:5432/dbname</code> via SQLAlchemy. Runs local SQLite for development without extra service configuration.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,197 @@
+{% extends 'base.html' %}
+{% block title %}{{ customer.name }} - Customer 360° Profile{% endblock %}
+{% block page_title %}{{ customer.name }}{% endblock %}
+
+{% block content %}
+<!-- Top Header Actions -->
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
+  <div style="display: flex; align-items: center; gap: 12px;">
+    <span class="badge {% if customer.status == 'Active' %}badge-success{% elif customer.status == 'Lead' %}badge-info{% else %}badge-neutral{% endif %}" style="font-size: 0.85rem; padding: 4px 12px;">
+      {{ customer.status }} Account
+    </span>
+    <span style="color: var(--text-secondary); font-size: 0.85rem;">Client since {{ customer.created_at|date_format }}</span>
+  </div>
+  <div style="display: flex; gap: 10px;">
+    <a href="{{ url_for('main.email_generator', customer_id=customer.id) }}" class="btn btn-primary btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">✨ Draft AI Outreach</a>
+    <a href="{{ url_for('customers.edit_customer', id=customer.id) }}" class="btn btn-secondary btn-sm">Edit Details</a>
+    <a href="{{ url_for('customers.list_customers') }}" class="btn btn-secondary btn-sm">&larr; Back to Directory</a>
+  </div>
+</div>
+
+<!-- Profile Info Card -->
+<div style="display: grid; grid-template-columns: 1fr 2fr; gap: 24px; margin-bottom: 24px;">
+  <div class="card" style="margin-bottom: 0;">
+    <div style="display: flex; align-items: center; gap: 16px; margin-bottom: 20px;">
+      <div style="width: 56px; height: 56px; border-radius: 50%; background: #EEF2FF; color: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 1.35rem; font-weight: 700;">
+        {{ customer.name[:2].upper() }}
+      </div>
+      <div>
+        <h3 style="font-size: 1.15rem; font-weight: 700;">{{ customer.name }}</h3>
+        <p style="color: var(--text-secondary); font-size: 0.88rem;">{{ customer.company or 'Individual Client' }}</p>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 12px; font-size: 0.88rem; border-top: 1px solid var(--border-color); padding-top: 16px;">
+      <div>
+        <strong style="color: var(--text-secondary); display: block; font-size: 0.78rem; text-transform: uppercase;">Email</strong>
+        <span>{{ customer.email or 'Not provided' }}</span>
+      </div>
+      <div>
+        <strong style="color: var(--text-secondary); display: block; font-size: 0.78rem; text-transform: uppercase;">Phone / WhatsApp</strong>
+        <span>{{ customer.phone or 'Not provided' }}</span>
+      </div>
+      <div>
+        <strong style="color: var(--text-secondary); display: block; font-size: 0.78rem; text-transform: uppercase;">Address</strong>
+        <span>{{ customer.address or 'No address on file' }}</span>
+      </div>
+      <div>
+        <strong style="color: var(--text-secondary); display: block; font-size: 0.78rem; text-transform: uppercase;">Internal Notes</strong>
+        <p style="background: var(--bg-surface-subtle); padding: 8px 12px; border-radius: var(--radius-sm); margin-top: 4px; font-size: 0.85rem;">
+          {{ customer.notes or 'No internal notes recorded.' }}
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Related Commercial Activities -->
+  <div style="display: flex; flex-direction: column; gap: 20px;">
+    <!-- Active Pipeline Opportunities -->
+    <div class="card" style="margin-bottom: 0;">
+      <div class="card-header">
+        <h4 class="card-title">Opportunities & Deals ({{ leads|length }})</h4>
+        <a href="{{ url_for('leads.list_leads') }}" class="btn btn-secondary btn-sm">Pipeline &rarr;</a>
+      </div>
+      {% if leads %}
+        <div class="table-responsive" style="border: none;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Deal Title</th>
+                <th>Stage</th>
+                <th>Value</th>
+                <th>Priority</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for l in leads %}
+                <tr>
+                  <td><strong>{{ l.name }}</strong></td>
+                  <td><span class="badge badge-info">{{ l.stage }}</span></td>
+                  <td><strong>{{ l.deal_value|currency_inr }}</strong></td>
+                  <td>{{ l.priority }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p style="color: var(--text-secondary); font-size: 0.85rem; padding: 12px 0;">No active pipeline deals associated with this customer.</p>
+      {% endif %}
+    </div>
+
+    <!-- Scheduled Follow-Ups -->
+    <div class="card" style="margin-bottom: 0;">
+      <div class="card-header">
+        <h4 class="card-title">Follow-Up Reminders ({{ followups|length }})</h4>
+        <a href="{{ url_for('followups.list_followups') }}" class="btn btn-secondary btn-sm">All Tasks &rarr;</a>
+      </div>
+      {% if followups %}
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          {% for f in followups %}
+            <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: var(--bg-surface-subtle); border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
+              <div>
+                <div style="font-weight: 600; font-size: 0.88rem;">{{ f.title }}</div>
+                <div style="font-size: 0.78rem; color: var(--text-secondary);">Due: {{ f.due_at|datetime_format }}</div>
+              </div>
+              <span class="badge {% if f.status == 'Completed' %}badge-success{% elif f.is_overdue %}badge-danger{% else %}badge-warning{% endif %}">
+                {{ f.status if not f.is_overdue else 'Overdue' }}
+              </span>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p style="color: var(--text-secondary); font-size: 0.85rem; padding: 12px 0;">No pending follow-ups scheduled for this account.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Past Orders & Invoices History -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 24px;">
+  <!-- Orders -->
+  <div class="card">
+    <div class="card-header">
+      <h4 class="card-title">Orders Executed ({{ orders|length }})</h4>
+      <a href="{{ url_for('sales.list_sales') }}" class="btn btn-secondary btn-sm">Sales &rarr;</a>
+    </div>
+    {% if orders %}
+      <div class="table-responsive" style="border: none;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Order #</th>
+              <th>Date</th>
+              <th>Total</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for o in orders %}
+              <tr>
+                <td><strong>{{ o.order_number }}</strong></td>
+                <td>{{ o.order_date|date_format }}</td>
+                <td><strong>{{ o.total_amount|currency_inr }}</strong></td>
+                <td>
+                  <span class="badge {% if o.payment_status == 'Paid' %}badge-success{% else %}badge-warning{% endif %}">
+                    {{ o.payment_status }}
+                  </span>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p style="color: var(--text-secondary); font-size: 0.85rem; padding: 20px 0;">No sales orders recorded yet.</p>
+    {% endif %}
+  </div>
+
+  <!-- Invoices -->
+  <div class="card">
+    <div class="card-header">
+      <h4 class="card-title">Invoices & Billing ({{ invoices|length }})</h4>
+      <a href="{{ url_for('invoices.list_invoices') }}" class="btn btn-secondary btn-sm">Invoices &rarr;</a>
+    </div>
+    {% if invoices %}
+      <div class="table-responsive" style="border: none;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Invoice #</th>
+              <th>Due Date</th>
+              <th>Total</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for inv in invoices %}
+              <tr>
+                <td><strong><a href="{{ url_for('invoices.invoice_detail', id=inv.id) }}">{{ inv.invoice_number }}</a></strong></td>
+                <td>{{ inv.due_date|date_format }}</td>
+                <td><strong>{{ inv.total_amount|currency_inr }}</strong></td>
+                <td>
+                  <span class="badge {% if inv.status == 'Paid' %}badge-success{% elif inv.status == 'Pending' %}badge-warning{% elif inv.is_overdue %}badge-danger{% else %}badge-neutral{% endif %}">
+                    {{ inv.status if not inv.is_overdue else 'Overdue' }}
+                  </span>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p style="color: var(--text-secondary); font-size: 0.85rem; padding: 20px 0;">No invoices generated yet.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

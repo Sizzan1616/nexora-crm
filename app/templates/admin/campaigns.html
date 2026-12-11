@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% block title %}Super Admin - All Campaigns - NEXORA CRM{% endblock %}
+{% block page_title %}Global Email Broadcasts{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+  <div>
+    <h2 style="font-size: 1.4rem; font-weight: 800; color: var(--text-main); letter-spacing: -0.02em;">
+      Global Email Campaigns & Dispatch Engine 📡
+    </h2>
+    <p style="color: var(--text-secondary); font-size: 0.88rem;">
+      Cross-tenant campaign monitoring, delivery metrics, bounce tracking, and provider logs.
+    </p>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">Tenant Email Broadcast Log</h3>
+  </div>
+
+  {% if campaigns %}
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Business / Tenant</th>
+            <th>Title</th>
+            <th>Subject</th>
+            <th>Recipients</th>
+            <th>Delivered</th>
+            <th>Failed</th>
+            <th>Provider</th>
+            <th>Status</th>
+            <th>Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in campaigns %}
+            <tr>
+              <td><code>#{{ c.id }}</code></td>
+              <td>
+                {% if c.business %}
+                  <strong>{{ c.business.business_name }}</strong>
+                {% else %}
+                  Tenant #{{ c.business_id }}
+                {% endif %}
+              </td>
+              <td><strong>{{ c.title }}</strong></td>
+              <td style="max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                {{ c.subject }}
+              </td>
+              <td><strong>{{ c.total_recipients }}</strong></td>
+              <td style="color: var(--success); font-weight: 700;">{{ c.sent_count }}</td>
+              <td style="color: {% if c.failed_count > 0 %}var(--danger){% else %}var(--text-muted){% endif %};">
+                {{ c.failed_count }}
+              </td>
+              <td><span class="badge badge-neutral">{{ c.provider.upper() }}</span></td>
+              <td>
+                {% if c.status == 'completed' %}
+                  <span class="badge badge-success">Completed</span>
+                {% elif c.status == 'sending' %}
+                  <span class="badge badge-info">Sending...</span>
+                {% elif c.status == 'failed' %}
+                  <span class="badge badge-danger">Failed</span>
+                {% else %}
+                  <span class="badge badge-warning">Queued</span>
+                {% endif %}
+              </td>
+              <td style="font-size: 0.8rem; color: var(--text-secondary);">
+                {{ c.created_at|date_format }}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p style="text-align: center; color: var(--text-muted); padding: 48px 0;">No campaigns recorded across any business accounts.</p>
+  {% endif %}
+</div>
+{% endblock %}

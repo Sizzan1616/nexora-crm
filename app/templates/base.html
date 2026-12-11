@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}NEXORA CRM - Smarter Business Management{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/favicon.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <script>
+    (function() {
+      try {
+        var savedTheme = localStorage.getItem("nexora_theme");
+        if (savedTheme === "dark") {
+          document.documentElement.setAttribute("data-theme", "dark");
+        } else if (savedTheme === "light") {
+          document.documentElement.removeAttribute("data-theme");
+        } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          document.documentElement.setAttribute("data-theme", "dark");
+        }
+      } catch(e) {}
+    })();
+  </script>
+  <!-- Chart.js for data visualization -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  {% if current_user.is_authenticated %}
+    <div class="app-wrapper">
+      {% include 'partials/sidebar.html' %}
+      
+      <div class="app-main">
+        <header class="app-navbar">
+          <div class="navbar-left">
+            <button class="mobile-toggle" id="mobileToggle" aria-label="Toggle Navigation">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+            </button>
+            <h1 class="page-title">{% block page_title %}Dashboard{% endblock %}</h1>
+          </div>
+
+          <div class="navbar-right">
+            <!-- Theme Toggle Button -->
+            <button class="btn btn-secondary btn-sm" id="themeToggleBtn" type="button" aria-label="Toggle Dark/Light Mode" style="padding: 6px 10px;">
+              <svg id="themeIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+              </svg>
+            </button>
+
+            {% if not current_user.is_admin %}
+              <!-- Notification Alert Bell -->
+              <a href="{{ url_for('subscription.notifications') }}" class="btn btn-secondary btn-sm" style="position: relative; padding: 6px 10px;" title="Notifications">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                {% if current_user.unread_notifications_count > 0 %}
+                  <span style="position: absolute; top: -3px; right: -3px; width: 9px; height: 9px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 2px white;"></span>
+                {% endif %}
+              </a>
+
+              <a href="{{ url_for('main.ai_assistant') }}" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 6px; border-color: #C7D2FE; color: var(--primary);">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"></path></svg>
+                AI Advisor
+              </a>
+            {% endif %}
+
+            <div style="font-size: 0.82rem; color: var(--text-secondary); text-align: right; display: flex; align-items: center; gap: 8px;">
+              <span class="badge {% if current_user.is_admin %}badge-danger{% else %}badge-neutral{% endif %}">
+                {{ current_user.role.upper() }}
+              </span>
+              <a href="{{ url_for('auth.logout') }}" class="btn btn-secondary btn-sm" title="Sign out of CRM">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                Sign Out
+              </a>
+            </div>
+          </div>
+        </header>
+        
+        <main class="app-content">
+          {% include 'partials/flash_messages.html' %}
+
+          {# ── Subscription Expiry Banner (shown to non-admin clients only) ── #}
+          {% if current_user.is_authenticated and not current_user.is_admin and current_user.plan != 'free' %}
+            {% set days_left = current_user.days_until_expiry %}
+            {% if days_left is not none %}
+              {% if days_left <= 0 %}
+                <div class="expiry-banner expiry-banner-danger" style="margin-bottom:16px;padding:14px 20px;background:#FEF2F2;border:1.5px solid #FCA5A5;border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                  <div style="display:flex;align-items:center;gap:10px;">
+                    <span style="font-size:1.3rem;">🚫</span>
+                    <div>
+                      <strong style="color:#991B1B;font-size:.95rem;">Subscription Expired</strong>
+                      <p style="color:#B91C1C;font-size:.82rem;margin:2px 0 0;">Your {{ current_user.plan_details.name }} plan has expired. Invoice generation and email campaigns are paused.</p>
+                    </div>
+                  </div>
+                  <a href="{{ url_for('subscription.pricing') }}" style="background:#DC2626;color:#fff;padding:8px 18px;border-radius:8px;font-size:.82rem;font-weight:700;text-decoration:none;white-space:nowrap;">Renew Now →</a>
+                </div>
+              {% elif days_left <= 3 %}
+                <div class="expiry-banner expiry-banner-warning" style="margin-bottom:16px;padding:14px 20px;background:#FFF7ED;border:1.5px solid #FCA974;border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                  <div style="display:flex;align-items:center;gap:10px;">
+                    <span style="font-size:1.3rem;">⚠️</span>
+                    <div>
+                      <strong style="color:#9A3412;font-size:.95rem;">Plan expires in {{ days_left }} day{{ 's' if days_left != 1 else '' }}!</strong>
+                      <p style="color:#C2410C;font-size:.82rem;margin:2px 0 0;">Renew your {{ current_user.plan_details.name }} plan before {{ current_user.subscription_end_date|date_format }} to avoid service interruption.</p>
+                    </div>
+                  </div>
+                  <a href="{{ url_for('subscription.pricing') }}" style="background:#EA580C;color:#fff;padding:8px 18px;border-radius:8px;font-size:.82rem;font-weight:700;text-decoration:none;white-space:nowrap;">Renew Plan →</a>
+                </div>
+              {% elif days_left <= 7 %}
+                <div class="expiry-banner expiry-banner-reminder" style="margin-bottom:16px;padding:12px 20px;background:#FFFBEB;border:1.5px solid #FCD34D;border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                  <div style="display:flex;align-items:center;gap:10px;">
+                    <span style="font-size:1.2rem;">🔔</span>
+                    <div>
+                      <strong style="color:#92400E;font-size:.9rem;">Renewal Reminder — {{ days_left }} days left</strong>
+                      <p style="color:#B45309;font-size:.8rem;margin:2px 0 0;">Your {{ current_user.plan_details.name }} plan expires on {{ current_user.subscription_end_date|date_format }}.</p>
+                    </div>
+                  </div>
+                  <a href="{{ url_for('subscription.pricing') }}" style="background:#D97706;color:#fff;padding:7px 16px;border-radius:8px;font-size:.8rem;font-weight:700;text-decoration:none;white-space:nowrap;">Renew →</a>
+                </div>
+              {% endif %}
+            {% endif %}
+          {% endif %}
+
+          {% block content %}{% endblock %}
+        </main>
+      </div>
+    </div>
+  {% else %}
+    <!-- Auth Pages Layout -->
+    <div style="min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 24px;">
+      <div style="max-width: 440px; width: 100%;">
+        {% include 'partials/flash_messages.html' %}
+        {% block auth_content %}{% endblock %}
+      </div>
+    </div>
+  {% endif %}
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% block title %}Customers Directory - NEXORA CRM{% endblock %}
+{% block page_title %}Customer Management{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header" style="flex-wrap: wrap; gap: 16px;">
+    <div>
+      <h3 class="card-title">Client & Account Directory</h3>
+      <p class="card-subtitle">Manage customer relations, contacts and purchasing histories</p>
+    </div>
+    <a href="{{ url_for('customers.create_customer') }}" class="btn btn-primary">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+      Add New Customer
+    </a>
+  </div>
+
+  <!-- Search & Filters -->
+  <form method="GET" action="{{ url_for('customers.list_customers') }}" style="display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap;">
+    <div style="flex-grow: 1; min-width: 240px;">
+      <input type="text" name="search" class="form-control" placeholder="Search by name, company, email or phone..." value="{{ search }}">
+    </div>
+    <div style="width: 160px;">
+      <select name="status" class="form-control" onchange="this.form.submit()">
+        <option value="">All Statuses</option>
+        <option value="Active" {% if status == 'Active' %}selected{% endif %}>Active</option>
+        <option value="Lead" {% if status == 'Lead' %}selected{% endif %}>Lead</option>
+        <option value="Inactive" {% if status == 'Inactive' %}selected{% endif %}>Inactive</option>
+      </select>
+    </div>
+    <button type="submit" class="btn btn-secondary">Search</button>
+    {% if search or status %}
+      <a href="{{ url_for('customers.list_customers') }}" class="btn btn-secondary" title="Clear filter">Clear</a>
+    {% endif %}
+  </form>
+
+  {% if customers %}
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Customer / Contact</th>
+            <th>Company</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Status</th>
+            <th>Created</th>
+            <th style="text-align: right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in customers %}
+            <tr>
+              <td>
+                <strong><a href="{{ url_for('customers.customer_detail', id=c.id) }}">{{ c.name }}</a></strong>
+              </td>
+              <td>{{ c.company or '—' }}</td>
+              <td>{{ c.email or '—' }}</td>
+              <td>{{ c.phone or '—' }}</td>
+              <td>
+                <span class="badge {% if c.status == 'Active' %}badge-success{% elif c.status == 'Lead' %}badge-info{% else %}badge-neutral{% endif %}">
+                  {{ c.status }}
+                </span>
+              </td>
+              <td style="font-size: 0.8rem; color: var(--text-secondary);">
+                {{ c.created_at|date_format }}
+              </td>
+              <td style="text-align: right;">
+                <div style="display: inline-flex; gap: 6px;">
+                  <a href="{{ url_for('customers.customer_detail', id=c.id) }}" class="btn btn-secondary btn-sm" title="View Details">View</a>
+                  <a href="{{ url_for('customers.edit_customer', id=c.id) }}" class="btn btn-secondary btn-sm" title="Edit">Edit</a>
+                  <form method="POST" action="{{ url_for('customers.delete_customer', id=c.id) }}" onsubmit="return confirm('Are you sure you want to permanently delete customer {{ c.name }}? All related leads, followups and records will be deleted.');" style="display: inline;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-danger btn-sm" title="Delete">Delete</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% include 'partials/pagination.html' %}
+  {% else %}
+    <div style="text-align: center; padding: 60px 20px; background: var(--bg-surface-subtle); border-radius: var(--radius-md); border: 1px dashed var(--border-color);">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color: var(--text-muted); margin-bottom: 12px;"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+      <h4 style="font-size: 1.1rem; font-weight: 600; margin-bottom: 4px;">No customer records found</h4>
+      <p style="color: var(--text-secondary); font-size: 0.88rem; margin-bottom: 16px;">Create your first customer to begin tracking sales, follow-ups and invoicing.</p>
+      <a href="{{ url_for('customers.create_customer') }}" class="btn btn-primary">Add New Customer</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

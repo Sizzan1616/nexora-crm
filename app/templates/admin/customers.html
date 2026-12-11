@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% block title %}Cross-Business Customer Overview - Platform Admin{% endblock %}
+{% block page_title %}Platform Customers Master View{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header" style="flex-wrap: wrap; gap: 16px;">
+    <div>
+      <h3 class="card-title">Cross-Tenant Customer Records</h3>
+      <p class="card-subtitle">Global administrative audit of accounts managed across all businesses</p>
+    </div>
+  </div>
+
+  <!-- Search & Filters -->
+  <form method="GET" action="{{ url_for('admin.customers') }}" style="display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap;">
+    <div style="flex-grow: 1; min-width: 240px;">
+      <input type="text" name="search" class="form-control" placeholder="Search customer, company or business owner..." value="{{ search }}">
+    </div>
+    <div style="width: 240px;">
+      <select name="business_id" class="form-control" onchange="this.form.submit()">
+        <option value="">All Tenant Businesses</option>
+        {% for b in businesses %}
+          <option value="{{ b.id }}" {% if selected_business == b.id %}selected{% endif %}>{{ b.business_name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn btn-secondary">Filter</button>
+    {% if search or selected_business %}
+      <a href="{{ url_for('admin.customers') }}" class="btn btn-secondary">Clear</a>
+    {% endif %}
+  </form>
+
+  {% if customers %}
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Customer Name</th>
+            <th>Belongs to Business</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Company</th>
+            <th>Lifecycle</th>
+            <th>Created</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in customers %}
+            <tr>
+              <td><strong>{{ c.name }}</strong></td>
+              <td>
+                <span class="badge badge-info">{{ c.business.business_name }}</span>
+              </td>
+              <td>{{ c.email or '—' }}</td>
+              <td>{{ c.phone or '—' }}</td>
+              <td>{{ c.company or '—' }}</td>
+              <td>
+                <span class="badge {% if c.status == 'Active' %}badge-success{% elif c.status == 'Lead' %}badge-info{% else %}badge-neutral{% endif %}">
+                  {{ c.status }}
+                </span>
+              </td>
+              <td style="font-size: 0.8rem; color: var(--text-secondary);">
+                {{ c.created_at|date_format }}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div style="text-align: center; padding: 60px 20px; color: var(--text-secondary);">
+      No customer records found.
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

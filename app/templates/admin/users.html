@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+{% block title %}Manage Businesses - Platform Admin{% endblock %}
+{% block page_title %}Registered Businesses & Workspaces{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header" style="flex-wrap: wrap; gap: 16px;">
+    <div>
+      <h3 class="card-title">Tenant Business Directory</h3>
+      <p class="card-subtitle">Manage customer business accounts, subscriptions and active tenant access</p>
+    </div>
+  </div>
+
+  <!-- Search & Filters -->
+  <form method="GET" action="{{ url_for('admin.users') }}" style="display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap;">
+    <div style="flex-grow: 1; min-width: 240px;">
+      <input type="text" name="search" class="form-control" placeholder="Search business, owner, email or phone..." value="{{ search }}">
+    </div>
+    <div style="width: 170px;">
+      <select name="status" class="form-control" onchange="this.form.submit()">
+        <option value="">All Statuses</option>
+        <option value="active" {% if status == 'active' %}selected{% endif %}>Active Only</option>
+        <option value="suspended" {% if status == 'suspended' %}selected{% endif %}>Suspended Only</option>
+      </select>
+    </div>
+    <button type="submit" class="btn btn-secondary">Filter</button>
+    {% if search or status %}
+      <a href="{{ url_for('admin.users') }}" class="btn btn-secondary">Clear</a>
+    {% endif %}
+  </form>
+
+  {% if users %}
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Business / Company</th>
+            <th>Account Owner</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>SaaS Plan</th>
+            <th>Status</th>
+            <th>Registered</th>
+            <th style="text-align: right;">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for u in users %}
+            <tr>
+              <td><code>#{{ u.id }}</code></td>
+              <td><strong>{{ u.business_name }}</strong></td>
+              <td>{{ u.full_name }}</td>
+              <td>{{ u.email }}</td>
+              <td>{{ u.phone or '—' }}</td>
+              <td>
+                <form method="POST" action="{{ url_for('admin.update_user_plan', id=u.id) }}" style="display: inline;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <select name="plan" onchange="this.form.submit()" style="font-size: 0.75rem; padding: 3px 6px; border-radius: 4px; border: 1px solid var(--border-color); font-weight: 700;">
+                    <option value="starter" {% if u.plan == 'starter' %}selected{% endif %}>Starter (₹999)</option>
+                    <option value="growth" {% if u.plan == 'growth' %}selected{% endif %}>Growth Pro (₹2,499)</option>
+                    <option value="enterprise" {% if u.plan == 'enterprise' %}selected{% endif %}>Enterprise (₹4,999)</option>
+                  </select>
+                </form>
+              </td>
+              <td>
+                <span class="badge {% if u.is_active %}badge-success{% else %}badge-danger{% endif %}">
+                  {{ 'Active' if u.is_active else 'Suspended' }}
+                </span>
+                <div style="font-size: 0.72rem; color: var(--text-secondary); margin-top: 4px;">
+                  {% if u.subscription_end_date %}
+                    Expires: <strong style="color: {% if u.days_until_expiry is not none and u.days_until_expiry <= 7 %}var(--danger){% else %}var(--text-main){% endif %};">{{ u.subscription_end_date|date_format }}</strong>
+                    {% if u.days_until_expiry is not none %}
+                      <span style="font-size: 0.68rem; padding: 1px 5px; border-radius: 4px; background: #FEF3C7; color: #92400E; font-weight: 700;">({{ u.days_until_expiry }}d left)</span>
+                    {% endif %}
+                  {% else %}
+                    <span style="color: var(--text-muted);">Free / Perpetual</span>
+                  {% endif %}
+                </div>
+              </td>
+              <td style="font-size: 0.8rem; color: var(--text-secondary);">
+                {{ u.created_at|date_format }}
+              </td>
+              <td style="text-align: right;">
+                <form method="POST" action="{{ url_for('admin.toggle_user_status', id=u.id) }}" onsubmit="return confirm('Change access state for {{ u.business_name }}?');" style="display: inline;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  {% if u.is_active %}
+                    <button type="submit" class="btn btn-secondary btn-sm" style="color: var(--danger); border-color: #FECACA;">Suspend</button>
+                  {% else %}
+                    <button type="submit" class="btn btn-success btn-sm">Activate</button>
+                  {% endif %}
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div style="text-align: center; padding: 60px 20px; color: var(--text-secondary);">
+      No registered businesses found.
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

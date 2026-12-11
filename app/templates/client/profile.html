@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% block title %}Business Profile - NEXORA CRM{% endblock %}
+{% block page_title %}Business Settings & Profile{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 720px; margin: 0 auto;">
+  <div class="card-header">
+    <div>
+      <h3 class="card-title">Commercial Enterprise Profile</h3>
+      <p class="card-subtitle">These details appear on your printed tax invoices and client proposals</p>
+    </div>
+  </div>
+
+  <form method="POST" action="{{ url_for('main.profile') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Key Contact / Managing Director <span style="color: var(--danger);">*</span></label>
+        <input type="text" name="full_name" class="form-control" required value="{{ current_user.full_name }}">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Registered Business Name <span style="color: var(--danger);">*</span></label>
+        <input type="text" name="business_name" class="form-control" required value="{{ current_user.business_name }}">
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Registered Business Email</label>
+        <input type="email" class="form-control" disabled value="{{ current_user.email }}" style="background: #F3F4F6; color: var(--text-muted);">
+        <small style="color: var(--text-muted); font-size: 0.75rem;">Account identity email cannot be modified directly.</small>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Contact / WhatsApp Number</label>
+        <input type="text" name="phone" class="form-control" placeholder="+91 98230 12345" value="{{ current_user.phone or '' }}">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Goods & Services Tax Identification Number (GSTIN)</label>
+      <input type="text" name="gst_number" class="form-control" placeholder="e.g. 27AAACA1234A1Z5" value="{{ current_user.gst_number or '' }}">
+      <small style="color: var(--text-secondary); font-size: 0.75rem;">Printed on all generated client tax invoices and billing statements.</small>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Registered Commercial / Factory Address</label>
+      <textarea name="business_address" class="form-control" placeholder="Plot / Survey No, Industrial Area, City, State, PIN Code">{{ current_user.business_address or '' }}</textarea>
+    </div>
+
+    <div style="border-top: 1px solid var(--border-color); padding-top: 20px; margin-top: 24px;">
+      <h4 style="font-size: 1rem; font-weight: 700; margin-bottom: 6px;">Security & Password</h4>
+      <p style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 14px;">Leave blank if you do not wish to update your login password.</p>
+      
+      <div class="form-group" style="max-width: 340px;">
+        <label class="form-label">New Password</label>
+        <input type="password" name="new_password" class="form-control" placeholder="Min 6 characters">
+      </div>
+    </div>
+
+    <div style="display: flex; justify-content: flex-end; margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--border-color);">
+      <button type="submit" class="btn btn-primary">Save Profile Changes</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+

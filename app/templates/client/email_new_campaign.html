@@ -1,0 +1,293 @@
+{% extends 'base.html' %}
+{% block title %}New Email Campaign - NEXORA CRM{% endblock %}
+{% block page_title %}Compose Bulk Campaign{% endblock %}
+
+{% block content %}
+<div style="max-width: 980px; margin: 0 auto;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+    <div>
+      <h2 style="font-size: 1.4rem; font-weight: 800; color: var(--text-main); letter-spacing: -0.02em;">
+        Create Mass Email Campaign ✍️
+      </h2>
+      <p style="color: var(--text-secondary); font-size: 0.88rem;">
+        Personalize with <code>&#123;&#123;name&#125;&#125;</code> and <code>&#123;&#123;business_name&#125;&#125;</code> tags. Bounces and unsubscribes are excluded automatically.
+      </p>
+    </div>
+    <a href="{{ url_for('email_marketing.campaigns') }}" class="btn btn-secondary btn-sm">
+      &larr; Back to Campaigns
+    </a>
+  </div>
+
+  <form method="POST" action="{{ url_for('email_marketing.new_campaign') }}" id="campaignForm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">1. Campaign Details & Recipients</h3>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group" style="flex: 2;">
+          <label class="form-label">Internal Campaign Title <span style="color: var(--danger);">*</span></label>
+          <input type="text" name="title" class="form-control" required placeholder="e.g. Diwali Fest Exclusive Clearance 2026">
+        </div>
+        <div class="form-group" style="flex: 1;">
+          <label class="form-label">Category</label>
+          <select name="template_type" id="templateTypeSelect" class="form-control" onchange="loadPresetTemplate(this.value)">
+            <option value="promotional">Promotional Offer</option>
+            <option value="announcement">New Product / Catalog</option>
+            <option value="reminder">Payment Reminder</option>
+            <option value="checkin">Customer Satisfaction Check-in</option>
+            <option value="custom">Custom Blank</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Email Subject Line <span style="color: var(--danger);">*</span></label>
+        <input type="text" name="subject" id="subjectInput" class="form-control" required placeholder="Exclusive for {{name}}: Special 15% Festive Commercial Discount">
+      </div>
+
+      <!-- Recipient Mode -->
+      <div class="form-group">
+        <label class="form-label">Select Target Audience</label>
+        <div style="display: flex; gap: 20px; flex-wrap: wrap; margin-top: 6px;">
+          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.9rem;">
+            <input type="radio" name="recipient_mode" value="all" checked onclick="toggleRecipientList(false)">
+            All Customers with Valid Email ({{ customers|length }} available)
+          </label>
+          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.9rem;">
+            <input type="radio" name="recipient_mode" value="active" onclick="toggleRecipientList(false)">
+            Active Accounts Only
+          </label>
+          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.9rem;">
+            <input type="radio" name="recipient_mode" value="selected" onclick="toggleRecipientList(true)">
+            Custom Select Specific Customers
+          </label>
+        </div>
+      </div>
+
+      <!-- Specific Recipient Checkbox List (hidden by default) -->
+      <div id="customerSelectionBox" style="display: none; max-height: 200px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 12px; background: var(--bg-surface-subtle); margin-bottom: 18px;">
+        <div style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.8rem;">
+          <span>Select recipients:</span>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAllCheckboxes(true)" style="padding: 2px 8px;">Select All</button>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px;">
+          {% for c in customers %}
+            <label style="font-size: 0.82rem; display: flex; align-items: center; gap: 6px;">
+              <input type="checkbox" name="customer_ids" value="{{ c.id }}" class="cust-checkbox">
+              {{ c.name }} ({{ c.email }})
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Message Editor Card -->
+    <div class="card">
+      <div class="card-header" style="flex-wrap: wrap; gap: 10px;">
+        <div>
+          <h3 class="card-title">2. Email Content</h3>
+          <p class="card-subtitle">Personalization tags: <code>&#123;&#123;name&#125;&#125;</code>, <code>&#123;&#123;business_name&#125;&#125;</code></p>
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" class="btn btn-secondary btn-sm" id="toggleCodeBtn" onclick="toggleHtmlMode()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+            HTML Code Mode
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="openPreviewModal()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            Live Preview
+          </button>
+        </div>
+      </div>
+
+      <!-- Clean Visual Text Editor (Default View) -->
+      <div id="visualEditorWrap" class="form-group">
+        <label class="form-label">Message Text</label>
+        <textarea id="bodyTextInput" class="form-control" style="min-height: 220px; font-size: 0.95rem; line-height: 1.6;" placeholder="Dear {{name}}, write your message here..."></textarea>
+      </div>
+
+      <!-- Raw HTML Code Editor (Hidden by default unless switched) -->
+      <div id="rawHtmlWrap" class="form-group" style="display: none;">
+        <label class="form-label">Raw HTML Template</label>
+        <textarea name="body_html" id="bodyHtmlInput" class="form-control" style="min-height: 220px; font-family: monospace; font-size: 0.88rem; line-height: 1.5;"></textarea>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-color); padding-top: 16px;">
+        <span style="font-size: 0.82rem; color: var(--text-muted);">
+          Protected by background batching & automatic rate-limiting.
+        </span>
+        <button type="submit" class="btn btn-primary" onclick="syncMessageContent(); return confirm('Launch this campaign? All matching recipients will be queued in the sending worker.')">
+          🚀 Broadcast Email Campaign
+        </button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<!-- Preview Modal -->
+<div class="modal-backdrop" id="previewModal">
+  <div class="modal-dialog" style="max-width: 680px;">
+    <div class="modal-header">
+      <h3 class="modal-title">Campaign Live Preview</h3>
+      <button type="button" class="modal-close" onclick="closePreviewModal()">&times;</button>
+    </div>
+    <div class="modal-body" style="background: var(--bg-hover); padding: 24px;">
+      <div style="background: var(--bg-card); border-radius: 8px; border: 1px solid var(--border-color); padding: 24px; color: var(--text-primary);" id="previewContainer">
+        <!-- Rendered preview appears here -->
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" onclick="closePreviewModal()">Close Preview</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  const TEMPLATES = {
+    promotional: {
+      subject: "Special Festive Commercial Offer for {{name}} - {{business_name}}",
+      text: "Dear {{name}},\n\nWe are delighted to offer your business an exclusive 15% festive commercial discount on all confirmed orders placed before end of this month.\n\nUse promo code: FESTIVE15\n\nValid across entire industrial machinery, tools, and spare parts catalogue. Please reply directly to this email or connect with our sales desk to finalize delivery schedules.\n\nWarm regards,\nSales Team\n{{business_name}}",
+      body: `<div style="font-family: Arial, sans-serif; color: #1E293B; max-width: 600px; margin: 0 auto; line-height: 1.6;">
+  <div style="background: #4F46E5; color: white; padding: 20px; border-radius: 8px 8px 0 0; text-align: center;">
+    <h2 style="margin: 0; font-size: 20px;">Exclusive Commercial Discount</h2>
+    <p style="margin: 4px 0 0; font-size: 13px; opacity: 0.9;">Curated specifically for {{name}}</p>
+  </div>
+  <div style="background: #ffffff; padding: 24px; border: 1px solid #E2E8F0; border-top: none;">
+    <p>Dear <strong>{{name}}</strong>,</p>
+    <p>We are delighted to offer your esteemed business an exclusive <strong>15% commercial discount</strong> on all confirmed orders placed before end of this month.</p>
+    <div style="background: #F8FAFC; border-left: 4px solid #4F46E5; padding: 14px; margin: 20px 0; border-radius: 4px;">
+      <p style="margin: 0; font-weight: bold; color: #4F46E5;">Festive Promo Code: FESTIVE15</p>
+      <p style="margin: 4px 0 0; font-size: 13px; color: #64748B;">Valid across entire electricals, machinery, and industrial catalogue.</p>
+    </div>
+    <p>Please reply directly to this email or contact our sales team to finalize delivery schedules.</p>
+    <p style="margin-top: 24px;">Warm regards,<br><strong>Sales Operations Team</strong><br>{{business_name}}</p>
+  </div>
+</div>`
+    },
+    announcement: {
+      subject: "New Product Catalog Release - {{business_name}}",
+      text: "Dear {{name}},\n\nWe are pleased to introduce our newly updated product catalog with GST-compliant pricing and next-day dispatch availability.\n\nAll items have been certified to national industrial standards. Please get in touch for custom quantity discounts.\n\nBest regards,\n{{business_name}}",
+      body: `<div style="font-family: Arial, sans-serif; color: #1E293B; max-width: 600px; margin: 0 auto; line-height: 1.6;">
+  <div style="padding: 20px; border-bottom: 2px solid #4F46E5;">
+    <h2 style="color: #4F46E5; margin: 0;">New Product Line Announcement</h2>
+  </div>
+  <div style="padding: 20px 0;">
+    <p>Dear <strong>{{name}}</strong>,</p>
+    <p>We are pleased to introduce our newly updated product catalog with GST-compliant pricing and next-day dispatch availability.</p>
+    <p>All items have been tested to international standards with certified manufacturer warranties.</p>
+    <p>Please connect with your relationship manager or request a customized quotation.</p>
+    <p>Best regards,<br>{{business_name}}</p>
+  </div>
+</div>`
+    },
+    reminder: {
+      subject: "Friendly Invoice & Account Balance Update - {{business_name}}",
+      text: "Dear {{name}},\n\nThis is a polite reminder regarding pending account balances with {{business_name}}.\n\nWe request your accounts department to verify cleared payments or share the UTR reference for swift reconciliation.\n\nIf payment has already been remitted, please disregard this note.\n\nWarm regards,\nAccounts Department\n{{business_name}}",
+      body: `<div style="font-family: Arial, sans-serif; color: #1E293B; max-width: 600px; margin: 0 auto; line-height: 1.6;">
+  <p>Dear <strong>{{name}}</strong>,</p>
+  <p>This is a polite reminder regarding pending account balances with <strong>{{business_name}}</strong>.</p>
+  <p>We request your accounts department to verify cleared payments or share the UTR reference for swift ledger reconciliation.</p>
+  <p>If payment has already been remitted via NEFT / RTGS, please disregard this notification.</p>
+  <p>Warm regards,<br>Accounts Department<br>{{business_name}}</p>
+</div>`
+    },
+    checkin: {
+      subject: "Checking In: How can {{business_name}} support you?",
+      text: "Dear {{name}},\n\nWe value our business partnership and wanted to check in to see how your recent orders and operations are progressing.\n\nIf you require any urgent spare parts, quotations, or scheduled maintenance support, our team is at your disposal.\n\nBest regards,\n{{business_name}}",
+      body: `<div style="font-family: Arial, sans-serif; color: #1E293B; max-width: 600px; margin: 0 auto; line-height: 1.6;">
+  <p>Dear <strong>{{name}}</strong>,</p>
+  <p>We value our business partnership and wanted to check in to see how your recent orders and operations are progressing.</p>
+  <p>If you require any urgent spare parts, quotations, or scheduled maintenance support, our team is at your disposal.</p>
+  <p>Best regards,<br>{{business_name}}</p>
+</div>`
+    },
+    custom: {
+      subject: "Important Business Notice from {{business_name}}",
+      text: "Dear {{name}},\n\nWrite your message here...\n\nWarm regards,\n{{business_name}}",
+      body: `<p>Dear {{name}},</p>\n<p>Write your custom email content here...</p>\n<p>Warm regards,<br>{{business_name}}</p>`
+    }
+  };
+
+  let isHtmlMode = false;
+
+  function toggleHtmlMode() {
+    isHtmlMode = !isHtmlMode;
+    const vWrap = document.getElementById("visualEditorWrap");
+    const rWrap = document.getElementById("rawHtmlWrap");
+    const btn = document.getElementById("toggleCodeBtn");
+
+    if (isHtmlMode) {
+      // Sync text to HTML
+      syncMessageContent();
+      vWrap.style.display = "none";
+      rWrap.style.display = "block";
+      btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg> Normal Text Mode`;
+    } else {
+      vWrap.style.display = "block";
+      rWrap.style.display = "none";
+      btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg> HTML Code Mode`;
+    }
+  }
+
+  function syncMessageContent() {
+    const rawVal = document.getElementById("bodyHtmlInput").value.trim();
+    const textVal = document.getElementById("bodyTextInput").value.trim();
+
+    if (!isHtmlMode && textVal) {
+      // Convert plain text into clean HTML paragraphs
+      const paragraphs = textVal.split("\n\n").map(p => `<p style="margin-bottom: 12px; line-height: 1.6;">${p.replace(/\n/g, "<br>")}</p>`).join("");
+      document.getElementById("bodyHtmlInput").value = `<div style="font-family: Arial, sans-serif; color: #1E293B; max-width: 600px; line-height: 1.6;">${paragraphs}</div>`;
+    } else if (!rawVal && textVal) {
+      document.getElementById("bodyHtmlInput").value = `<p>${textVal.replace(/\n/g, "<br>")}</p>`;
+    }
+  }
+
+  function loadPresetTemplate(type) {
+    const t = TEMPLATES[type] || TEMPLATES.custom;
+    document.getElementById("subjectInput").value = t.subject;
+    document.getElementById("bodyTextInput").value = t.text;
+    document.getElementById("bodyHtmlInput").value = t.body;
+  }
+
+  function toggleRecipientList(show) {
+    document.getElementById("customerSelectionBox").style.display = show ? "block" : "none";
+  }
+
+  function toggleAllCheckboxes(checked) {
+    document.querySelectorAll(".cust-checkbox").forEach(cb => cb.checked = checked);
+  }
+
+  function openPreviewModal() {
+    syncMessageContent();
+    const bodyHtml = document.getElementById("bodyHtmlInput").value;
+    const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+    const formData = new FormData();
+    formData.append("body_html", bodyHtml);
+
+    fetch("{{ url_for('email_marketing.preview_email') }}", {
+      method: "POST",
+      headers: { "X-CSRFToken": csrfToken },
+      body: formData
+    })
+    .then(r => r.json())
+    .then(data => {
+      document.getElementById("previewContainer").innerHTML = data.html;
+      document.getElementById("previewModal").classList.add("show");
+    });
+  }
+
+  function closePreviewModal() {
+    document.getElementById("previewModal").classList.remove("show");
+  }
+
+  // Load default template on start
+  document.addEventListener("DOMContentLoaded", () => {
+    loadPresetTemplate("promotional");
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,304 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard - {{ current_user.business_name }} | NEXORA CRM{% endblock %}
+{% block page_title %}Workspace Overview{% endblock %}
+
+{% block content %}
+<!-- Subscription Expiry Alert Notice (if <= 7 days) -->
+{% if current_user.plan != 'free' and current_user.days_until_expiry is not none and current_user.days_until_expiry <= 7 %}
+<div class="alert alert-warning" style="margin-bottom: 24px; background: linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 100%); border: 1.5px solid #FCD34D; border-radius: var(--radius-md); padding: 18px 22px; box-shadow: 0 4px 12px rgba(217, 119, 6, 0.12);">
+  <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; width: 100%;">
+    <div style="display: flex; align-items: center; gap: 14px;">
+      <div style="width: 44px; height: 44px; border-radius: 12px; background: #FDE68A; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 2px 6px rgba(217,119,6,0.15);">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#B45309" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+      </div>
+      <div>
+        <div style="font-size: 1rem; font-weight: 800; color: #92400E; margin-bottom: 2px; display: flex; align-items: center; gap: 8px;">
+          <span>Action Required: Workspace Plan Renews Soon!</span>
+          <span style="font-size: 0.72rem; background: #DC2626; color: white; padding: 2px 8px; border-radius: 999px; font-weight: 700;">{{ current_user.days_until_expiry }} DAYS LEFT</span>
+        </div>
+        <p style="color: #78350F; font-size: 0.88rem; margin: 0; line-height: 1.5;">
+          Your <strong>{{ current_user.plan_details.name }}</strong> subscription expires on <strong>{{ current_user.subscription_end_date|date_format }}</strong>. Scan UPI QR to avoid disruption in GST Invoicing & Bulk Emailing.
+        </p>
+      </div>
+    </div>
+    <div>
+      <a href="{{ url_for('subscription.pricing') }}" class="btn btn-primary" style="font-weight: 800; box-shadow: 0 4px 14px rgba(79, 70, 229, 0.4); display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+        Instant UPI Renewal &rarr;
+      </a>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Welcome & Quick Action Header -->
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 16px;">
+  <div>
+    <h2 style="font-size: 1.5rem; font-weight: 700; color: var(--text-main); letter-spacing: -0.02em;">Welcome, {{ current_user.full_name }}! 👋</h2>
+    <p style="color: var(--text-secondary); font-size: 0.9rem;">Here is what is happening across <strong>{{ current_user.business_name }}</strong> today.</p>
+  </div>
+  <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+    <a href="{{ url_for('customers.create_customer') }}" class="btn btn-secondary btn-sm">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+      Add Customer
+    </a>
+    <a href="{{ url_for('leads.list_leads') }}" class="btn btn-secondary btn-sm">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+      New Opportunity
+    </a>
+    <a href="{{ url_for('invoices.list_invoices') }}" class="btn btn-primary btn-sm">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+      Create Invoice
+    </a>
+  </div>
+</div>
+
+<!-- Low Stock Warning Banner if applicable -->
+{% if low_stock_products %}
+<div class="alert alert-warning" style="margin-bottom: 24px;">
+  <div style="display: flex; align-items: center; gap: 10px;">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+    <span><strong>Inventory Alert:</strong> {{ low_stock_products|length }} product(s) have reached low stock threshold: 
+      {% for p in low_stock_products[:3] %}
+        <strong>{{ p.name }}</strong> ({{ p.stock_quantity }} left){% if not loop.last %}, {% endif %}
+      {% endfor %}
+      {% if low_stock_products|length > 3 %} and {{ low_stock_products|length - 3 }} more{% endif %}.
+    </span>
+  </div>
+  <a href="{{ url_for('products.list_products', stock='low') }}" class="btn btn-secondary btn-sm" style="background: var(--bg-card); color: var(--text-primary); border-color: #FDE68A;">View Stock</a>
+</div>
+{% endif %}
+
+<!-- Key Metrics Row -->
+<div class="metrics-grid">
+  <div class="metric-card">
+    <div>
+      <div class="metric-title">Total Customers</div>
+      <div class="metric-value">{{ total_customers }}</div>
+      <div class="metric-sub">
+        <span class="badge badge-success">Active Directory</span>
+      </div>
+    </div>
+    <div class="metric-icon-box indigo">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+    </div>
+  </div>
+
+  <div class="metric-card">
+    <div>
+      <div class="metric-title">Active Pipeline</div>
+      <div class="metric-value">{{ active_leads_count }}</div>
+      <div class="metric-sub">
+        <span class="badge badge-info">{{ won_leads_count }} Won Deals</span>
+      </div>
+    </div>
+    <div class="metric-icon-box purple">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+    </div>
+  </div>
+
+  <div class="metric-card">
+    <div>
+      <div class="metric-title">Total Orders Revenue</div>
+      <div class="metric-value">{{ total_revenue|currency_inr }}</div>
+      <div class="metric-sub">
+        <span style="color: var(--success); font-weight: 600;">Stored Order Books</span>
+      </div>
+    </div>
+    <div class="metric-icon-box green">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v12M15 9.5H9.5a2.5 2.5 0 0 0 0 5H14a2.5 2.5 0 0 1 0 5H9"></path></svg>
+    </div>
+  </div>
+
+  <div class="metric-card">
+    <div>
+      <div class="metric-title">Pending Follow-Ups</div>
+      <div class="metric-value">{{ pending_followups_count }}</div>
+      <div class="metric-sub">
+        {% if overdue_followups_count > 0 %}
+          <span class="badge badge-danger">{{ overdue_followups_count }} Overdue</span>
+        {% else %}
+          <span class="badge badge-success">All Scheduled</span>
+        {% endif %}
+      </div>
+    </div>
+    <div class="metric-icon-box amber">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+    </div>
+  </div>
+</div>
+
+<!-- Charts and Pipeline Row -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 24px; margin-bottom: 24px;">
+  <!-- Revenue Trend Chart -->
+  <div class="card" style="margin-bottom: 0;">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Monthly Revenue Momentum</h3>
+        <p class="card-subtitle">Aggregated from confirmed client orders</p>
+      </div>
+    </div>
+    <div style="position: relative; height: 260px;">
+      <canvas id="revenueChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Pipeline Stage Distribution -->
+  <div class="card" style="margin-bottom: 0;">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Sales Pipeline Stage Funnel</h3>
+        <p class="card-subtitle">Active opportunities and estimated deal volume</p>
+      </div>
+      <a href="{{ url_for('leads.list_leads') }}" class="btn btn-secondary btn-sm">Kanban Board &rarr;</a>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 8px;">
+      {% for stage, count in pipeline_counts.items() %}
+        <div>
+          <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 4px;">
+            <span style="font-weight: 600;">{{ stage }} ({{ count }})</span>
+            <span style="color: var(--text-secondary);">{{ pipeline_values[stage]|currency_inr }}</span>
+          </div>
+          <div style="height: 8px; background: #EEF2F6; border-radius: 9999px; overflow: hidden;">
+            <div style="height: 100%; border-radius: 9999px; width: {{ [(count * 20), 100]|min }}%; background: {% if stage == 'Won' %}var(--success){% elif stage == 'Lost' %}var(--danger){% else %}var(--primary){% endif %};"></div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Bottom Section: Upcoming Follow-ups & Recent Activity -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 24px;">
+  <!-- Upcoming Tasks -->
+  <div class="card" style="margin-bottom: 0;">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Priority Follow-Up Tasks</h3>
+        <p class="card-subtitle">Scheduled calls, meetings and payment reminders</p>
+      </div>
+      <a href="{{ url_for('followups.list_followups') }}" class="btn btn-secondary btn-sm">View All</a>
+    </div>
+
+    {% if upcoming_tasks %}
+      <div style="display: flex; flex-direction: column; gap: 12px;">
+        {% for task in upcoming_tasks %}
+          <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px; background: var(--bg-surface-subtle); border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
+            <div style="overflow: hidden; padding-right: 12px;">
+              <div style="font-weight: 600; font-size: 0.88rem; color: var(--text-main); margin-bottom: 2px;">
+                {{ task.title }}
+              </div>
+              <div style="font-size: 0.78rem; color: var(--text-secondary);">
+                Due: {{ task.due_at|datetime_format }}
+                {% if task.is_overdue %}
+                  <span class="badge badge-danger" style="margin-left: 6px;">Overdue</span>
+                {% endif %}
+              </div>
+            </div>
+            <form method="POST" action="{{ url_for('followups.toggle_status', id=task.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-secondary btn-sm" title="Mark Completed">✓ Done</button>
+            </form>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p style="text-align: center; color: var(--text-secondary); padding: 40px 0; font-size: 0.9rem;">No pending follow-ups scheduled.</p>
+    {% endif %}
+  </div>
+
+  <!-- Recent Customers -->
+  <div class="card" style="margin-bottom: 0;">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Recent Accounts Added</h3>
+        <p class="card-subtitle">Latest accounts added to directory</p>
+      </div>
+      <a href="{{ url_for('customers.list_customers') }}" class="btn btn-secondary btn-sm">Directory</a>
+    </div>
+
+    {% if recent_customers %}
+      <div class="table-responsive" style="border: none;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Customer</th>
+              <th>Company</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in recent_customers %}
+              <tr>
+                <td>
+                  <strong><a href="{{ url_for('customers.customer_detail', id=c.id) }}">{{ c.name }}</a></strong>
+                  {% if c.phone %}<div style="font-size: 0.75rem; color: var(--text-muted);">{{ c.phone }}</div>{% endif %}
+                </td>
+                <td>{{ c.company or '—' }}</td>
+                <td>
+                  <span class="badge {% if c.status == 'Active' %}badge-success{% elif c.status == 'Lead' %}badge-info{% else %}badge-neutral{% endif %}">
+                    {{ c.status }}
+                  </span>
+                </td>
+                <td>
+                  <a href="{{ url_for('customers.customer_detail', id=c.id) }}" class="btn btn-secondary btn-sm">View</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p style="text-align: center; color: var(--text-secondary); padding: 40px 0; font-size: 0.9rem;">No customers added yet.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const ctx = document.getElementById('revenueChart');
+    if (ctx) {
+      new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: {{ month_labels | tojson }},
+          datasets: [{
+            label: 'Recognized Revenue (₹)',
+            data: {{ month_data | tojson }},
+            borderColor: '#4F46E5',
+            backgroundColor: 'rgba(79, 70, 229, 0.08)',
+            fill: true,
+            tension: 0.35,
+            borderWidth: 2.5,
+            pointBackgroundColor: '#4F46E5',
+            pointRadius: 4,
+            pointHoverRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                callback: function(val) { return '₹' + val.toLocaleString('en-IN'); }
+              },
+              grid: { color: '#F3F4F6' }
+            },
+            x: {
+              grid: { display: false }
+            }
+          }
+        }
+      });
+    }
+  });
+</script>
+{% endblock %}

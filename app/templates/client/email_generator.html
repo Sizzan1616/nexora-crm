@@ -1,0 +1,408 @@
+{% extends 'base.html' %}
+{% block title %}AI Email & Outreach Generator - NEXORA CRM{% endblock %}
+{% block page_title %}AI Email & WhatsApp Generator{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 24px;">
+  <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
+    <div>
+      <h2 style="font-size: 1.4rem; font-weight: 800; color: var(--text-main); letter-spacing: -0.02em;">
+        AI Commercial Outreach Engine ✍️✨
+      </h2>
+      <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 4px;">
+        Draft high-converting client emails and WhatsApp messages grounded in your live customer records, quotes, and overdue invoices.
+      </p>
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <a href="{{ url_for('invoices.list_invoices') }}" class="btn btn-secondary btn-sm">Pending Invoices</a>
+      <a href="{{ url_for('leads.list_leads') }}" class="btn btn-secondary btn-sm">Active Deals</a>
+    </div>
+  </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 1.1fr 1.3fr; gap: 28px; align-items: flex-start;">
+  <!-- Left Side: Controls & Input Parameters -->
+  <div class="card" style="margin-bottom: 0;">
+    <div class="card-header">
+      <h3 class="card-title">Outreach Parameters</h3>
+      <span class="badge badge-info">Context-Aware AI</span>
+    </div>
+
+    <form id="emailGenForm">
+      <!-- Email Goal -->
+      <div class="form-group">
+        <label class="form-label">Goal / Email Purpose</label>
+        <select id="emailType" class="form-control" onchange="toggleExtraFields()">
+          <option value="quotation_followup" {% if prefill_type == 'quotation_followup' %}selected{% endif %}>📄 Quotation & Proposal Follow-Up</option>
+          <option value="payment_reminder" {% if prefill_type == 'payment_reminder' %}selected{% endif %}>💰 Overdue / Pending Payment Reminder</option>
+          <option value="welcome_lead" {% if prefill_type == 'welcome_lead' %}selected{% endif %}>🤝 New Lead Welcome & Catalog Intro</option>
+          <option value="festive_offer" {% if prefill_type == 'festive_offer' %}selected{% endif %}>✨ Festive Season Greetings & Special Offer</option>
+          <option value="winback" {% if prefill_type == 'winback' %}selected{% endif %}>🔄 Customer Winback (Inactive 60+ Days)</option>
+          <option value="checkin" {% if prefill_type == 'checkin' %}selected{% endif %}>👋 General Account Review & Check-In</option>
+        </select>
+      </div>
+
+      <!-- Customer Selection -->
+      <div class="form-group">
+        <label class="form-label">Select Client / Customer</label>
+        <select id="customerId" class="form-control" onchange="onCustomerSelected()">
+          <option value="">-- Choose Account from Directory --</option>
+          {% for c in customers %}
+            <option value="{{ c.id }}" data-name="{{ c.name }}" data-company="{{ c.company or '' }}" data-email="{{ c.email or '' }}" data-phone="{{ c.phone or '' }}" {% if prefill_customer_id == c.id %}selected{% endif %}>
+              {{ c.name }} ({{ c.company or 'Direct Client' }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-row" id="manualClientRow">
+        <div class="form-group">
+          <label class="form-label" style="font-size: 0.8rem;">Recipient Name</label>
+          <input type="text" id="customName" class="form-control" placeholder="e.g. Ramesh Patel">
+        </div>
+        <div class="form-group">
+          <label class="form-label" style="font-size: 0.8rem;">Company Name</label>
+          <input type="text" id="customCompany" class="form-control" placeholder="e.g. Patel Engineering">
+        </div>
+      </div>
+
+      <!-- Conditional Payment Context: Linked Invoice -->
+      <div id="paymentContextBox" style="background: var(--bg-surface-subtle); padding: 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); margin-bottom: 18px; display: none;">
+        <label class="form-label" style="font-size: 0.82rem; color: var(--primary); font-weight: 700;">Link Pending Invoice (Optional)</label>
+        <select id="linkedInvoice" class="form-control" onchange="onInvoiceSelected()">
+          <option value="">-- Select Pending Invoice --</option>
+          {% for inv in invoices %}
+            <option value="{{ inv.id }}" data-num="{{ inv.invoice_number }}" data-amount="{{ inv.total_amount }}" data-due="{{ inv.due_date|date_format }}" {% if prefill_invoice_id == inv.id %}selected{% endif %}>
+              #{{ inv.invoice_number }} - {{ inv.customer.name }} (₹{{ inv.total_amount }})
+            </option>
+          {% endfor %}
+        </select>
+
+        <div class="form-row" style="margin-top: 10px;">
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label" style="font-size: 0.75rem;">Invoice #</label>
+            <input type="text" id="invNumber" class="form-control" placeholder="INV-202610-001">
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label" style="font-size: 0.75rem;">Amount (₹)</label>
+            <input type="text" id="invAmount" class="form-control" placeholder="50,000.00">
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label" style="font-size: 0.75rem;">Due Date</label>
+            <input type="text" id="invDueDate" class="form-control" placeholder="Due date">
+          </div>
+        </div>
+      </div>
+
+      <!-- Conditional Lead / Deal Context -->
+      <div id="dealContextBox" style="background: var(--bg-surface-subtle); padding: 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); margin-bottom: 18px;">
+        <label class="form-label" style="font-size: 0.82rem; color: var(--primary); font-weight: 700;">Link Sales Deal / Scope (Optional)</label>
+        <select id="linkedDeal" class="form-control" onchange="onDealSelected()">
+          <option value="">-- Select Active Opportunity --</option>
+          {% for l in leads %}
+            <option value="{{ l.id }}" data-name="{{ l.name }}" data-value="{{ l.deal_value }}">
+              {{ l.name }} (₹{{ l.deal_value }}) - {{ l.stage }}
+            </option>
+          {% endfor %}
+        </select>
+        <div class="form-row" style="margin-top: 10px;">
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label" style="font-size: 0.75rem;">Deal Description</label>
+            <input type="text" id="dealName" class="form-control" placeholder="e.g. 5x VFD Drives installation">
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label" style="font-size: 0.75rem;">Deal Value (₹)</label>
+            <input type="text" id="dealValue" class="form-control" placeholder="1,50,000.00">
+          </div>
+        </div>
+      </div>
+
+      <!-- Tone Selector -->
+      <div class="form-group">
+        <label class="form-label">Tone of Voice</label>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <label style="cursor: pointer; display: flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 9999px; border: 1px solid var(--border-color); font-size: 0.82rem; background: var(--bg-surface);">
+            <input type="radio" name="tone" value="professional" checked> Professional
+          </label>
+          <label style="cursor: pointer; display: flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 9999px; border: 1px solid var(--border-color); font-size: 0.82rem; background: var(--bg-surface);">
+            <input type="radio" name="tone" value="friendly"> Friendly & Warm
+          </label>
+          <label style="cursor: pointer; display: flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 9999px; border: 1px solid var(--border-color); font-size: 0.82rem; background: var(--bg-surface);">
+            <input type="radio" name="tone" value="urgent"> Urgent
+          </label>
+          <label style="cursor: pointer; display: flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 9999px; border: 1px solid var(--border-color); font-size: 0.82rem; background: var(--bg-surface);">
+            <input type="radio" name="tone" value="gentle"> Polite & Gentle
+          </label>
+        </div>
+      </div>
+
+      <!-- Custom Instructions -->
+      <div class="form-group">
+        <label class="form-label">Specific Instructions (Optional)</label>
+        <input type="text" id="customInstructions" class="form-control" placeholder="e.g. Mention free shipping if paid by Friday or ask for 20% advance...">
+      </div>
+
+      <button type="button" id="generateBtn" class="btn btn-primary" style="width: 100%; padding: 12px; font-size: 0.95rem;" onclick="generateDraft()">
+        <span>Generate Email & WhatsApp Draft ✨</span>
+      </button>
+    </form>
+  </div>
+
+  <!-- Right Side: Generated Output Tabs -->
+  <div class="card" style="margin-bottom: 0;">
+    <div class="card-header" style="flex-wrap: wrap; gap: 10px;">
+      <div style="display: flex; gap: 8px;">
+        <button type="button" id="tabEmailBtn" class="btn btn-primary btn-sm" onclick="switchOutputTab('email')">
+          📧 Email Draft
+        </button>
+        <button type="button" id="tabWaBtn" class="btn btn-secondary btn-sm" onclick="switchOutputTab('wa')">
+          💬 WhatsApp Message
+        </button>
+      </div>
+      <span id="aiSourceBadge" class="badge badge-neutral">Ready to Generate</span>
+    </div>
+
+    <!-- Email Output Pane -->
+    <div id="emailOutputPane">
+      <div class="form-group">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+          <label class="form-label" style="margin-bottom: 0;">Subject Line</label>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="copySubject()" style="font-size: 0.75rem; padding: 4px 8px;">📋 Copy Subject</button>
+        </div>
+        <input type="text" id="outputSubject" class="form-control" placeholder="Generated email subject line appears here...">
+      </div>
+
+      <div class="form-group">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+          <label class="form-label" style="margin-bottom: 0;">Email Body</label>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="copyBody()" style="font-size: 0.75rem; padding: 4px 8px;">📋 Copy Email Text</button>
+        </div>
+        <textarea id="outputBody" class="form-control" style="min-height: 290px; font-family: inherit; font-size: 0.9rem; line-height: 1.6;" placeholder="Generated professional email text will appear here. You can directly edit the content before sending."></textarea>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-color); padding-top: 16px; flex-wrap: wrap; gap: 10px;">
+        <span id="recipientEmailHint" style="font-size: 0.8rem; color: var(--text-secondary);"></span>
+        <button type="button" id="openMailtoBtn" class="btn btn-primary" onclick="openMailto()">
+          ✉️ Open in Email App
+        </button>
+      </div>
+    </div>
+
+    <!-- WhatsApp Output Pane -->
+    <div id="waOutputPane" style="display: none;">
+      <div class="form-group">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+          <label class="form-label" style="margin-bottom: 0;">Formatted WhatsApp Message</label>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="copyWhatsApp()" style="font-size: 0.75rem; padding: 4px 8px;">📋 Copy WhatsApp</button>
+        </div>
+        <textarea id="outputWa" class="form-control" style="min-height: 320px; font-family: inherit; font-size: 0.9rem; line-height: 1.6; background: #F0FDF4; border-color: #BBF7D0;" placeholder="Generated WhatsApp formatted message will appear here..."></textarea>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-color); padding-top: 16px; flex-wrap: wrap; gap: 10px;">
+        <span id="recipientPhoneHint" style="font-size: 0.8rem; color: var(--text-secondary);"></span>
+        <button type="button" id="openWaBtn" class="btn btn-success" onclick="openWhatsApp()">
+          📲 Open in WhatsApp Web / App
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  let currentRecipientEmail = "";
+  let currentRecipientPhone = "";
+
+  function toggleExtraFields() {
+    const type = document.getElementById("emailType").value;
+    const paymentBox = document.getElementById("paymentContextBox");
+    const dealBox = document.getElementById("dealContextBox");
+
+    if (type === "payment_reminder") {
+      paymentBox.style.display = "block";
+      dealBox.style.display = "none";
+    } else if (type === "quotation_followup") {
+      paymentBox.style.display = "none";
+      dealBox.style.display = "block";
+    } else {
+      paymentBox.style.display = "none";
+      dealBox.style.display = "none";
+    }
+  }
+
+  function onCustomerSelected() {
+    const sel = document.getElementById("customerId");
+    const opt = sel.options[sel.selectedIndex];
+    if (opt.value) {
+      document.getElementById("customName").value = opt.getAttribute("data-name") || "";
+      document.getElementById("customCompany").value = opt.getAttribute("data-company") || "";
+      currentRecipientEmail = opt.getAttribute("data-email") || "";
+      currentRecipientPhone = opt.getAttribute("data-phone") || "";
+      updateHints();
+    }
+  }
+
+  function onInvoiceSelected() {
+    const sel = document.getElementById("linkedInvoice");
+    const opt = sel.options[sel.selectedIndex];
+    if (opt.value) {
+      document.getElementById("invNumber").value = opt.getAttribute("data-num") || "";
+      document.getElementById("invAmount").value = opt.getAttribute("data-amount") || "";
+      document.getElementById("invDueDate").value = opt.getAttribute("data-due") || "";
+    }
+  }
+
+  function onDealSelected() {
+    const sel = document.getElementById("linkedDeal");
+    const opt = sel.options[sel.selectedIndex];
+    if (opt.value) {
+      document.getElementById("dealName").value = opt.getAttribute("data-name") || "";
+      document.getElementById("dealValue").value = opt.getAttribute("data-value") || "";
+    }
+  }
+
+  function updateHints() {
+    const emailHint = document.getElementById("recipientEmailHint");
+    const phoneHint = document.getElementById("recipientPhoneHint");
+    if (currentRecipientEmail) {
+      emailHint.textContent = `Sending to: ${currentRecipientEmail}`;
+    } else {
+      emailHint.textContent = "No recipient email on file.";
+    }
+    if (currentRecipientPhone) {
+      phoneHint.textContent = `Sending to: ${currentRecipientPhone}`;
+    } else {
+      phoneHint.textContent = "No recipient phone on file.";
+    }
+  }
+
+  function switchOutputTab(tab) {
+    const emailPane = document.getElementById("emailOutputPane");
+    const waPane = document.getElementById("waOutputPane");
+    const emailBtn = document.getElementById("tabEmailBtn");
+    const waBtn = document.getElementById("tabWaBtn");
+
+    if (tab === "email") {
+      emailPane.style.display = "block";
+      waPane.style.display = "none";
+      emailBtn.className = "btn btn-primary btn-sm";
+      waBtn.className = "btn btn-secondary btn-sm";
+    } else {
+      emailPane.style.display = "none";
+      waPane.style.display = "block";
+      emailBtn.className = "btn btn-secondary btn-sm";
+      waBtn.className = "btn btn-success btn-sm";
+    }
+  }
+
+  async function generateDraft() {
+    const btn = document.getElementById("generateBtn");
+    const type = document.getElementById("emailType").value;
+    const custId = document.getElementById("customerId").value;
+    const customName = document.getElementById("customName").value;
+    const customCompany = document.getElementById("customCompany").value;
+    const tone = document.querySelector('input[name="tone"]:checked').value;
+    const customInstructions = document.getElementById("customInstructions").value;
+
+    const payload = {
+      email_type: type,
+      customer_id: custId,
+      custom_customer_name: customName,
+      custom_company_name: customCompany,
+      tone: tone,
+      deal_name: document.getElementById("dealName").value,
+      deal_value: document.getElementById("dealValue").value,
+      invoice_number: document.getElementById("invNumber").value,
+      invoice_amount: document.getElementById("invAmount").value,
+      due_date: document.getElementById("invDueDate").value,
+      custom_instructions: customInstructions
+    };
+
+    const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+    btn.disabled = true;
+    btn.innerHTML = "<span>Generating with AI Copilot... ⏳</span>";
+
+    try {
+      const res = await fetch("/client/email-generator", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": csrfToken
+        },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        document.getElementById("outputSubject").value = data.subject || "";
+        document.getElementById("outputBody").value = data.body || "";
+        document.getElementById("outputWa").value = data.whatsapp_text || "";
+        
+        const badge = document.getElementById("aiSourceBadge");
+        badge.className = "badge badge-success";
+        badge.textContent = data.source || "Generated Successfully";
+
+        if (data.recipient_email) currentRecipientEmail = data.recipient_email;
+        if (data.recipient_phone) currentRecipientPhone = data.recipient_phone;
+        updateHints();
+      } else {
+        alert("Failed to generate draft. Please verify parameters.");
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Network error generating draft.");
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = "<span>Generate Email & WhatsApp Draft ✨</span>";
+    }
+  }
+
+  function copySubject() {
+    const text = document.getElementById("outputSubject").value;
+    navigator.clipboard.writeText(text);
+    alert("Subject line copied to clipboard!");
+  }
+
+  function copyBody() {
+    const text = document.getElementById("outputBody").value;
+    navigator.clipboard.writeText(text);
+    alert("Email body copied to clipboard!");
+  }
+
+  function copyWhatsApp() {
+    const text = document.getElementById("outputWa").value;
+    navigator.clipboard.writeText(text);
+    alert("WhatsApp text copied to clipboard!");
+  }
+
+  function openMailto() {
+    const sub = encodeURIComponent(document.getElementById("outputSubject").value);
+    const body = encodeURIComponent(document.getElementById("outputBody").value);
+    const email = currentRecipientEmail || "";
+    window.location.href = `mailto:${email}?subject=${sub}&body=${body}`;
+  }
+
+  function openWhatsApp() {
+    const text = encodeURIComponent(document.getElementById("outputWa").value);
+    let phone = currentRecipientPhone.replace(/[^0-9]/g, "");
+    if (phone.length === 10) phone = "91" + phone;
+    if (phone) {
+      window.open(`https://wa.me/${phone}?text=${text}`, "_blank");
+    } else {
+      window.open(`https://wa.me/?text=${text}`, "_blank");
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    toggleExtraFields();
+    onCustomerSelected();
+    onInvoiceSelected();
+    onDealSelected();
+    // Auto-generate initial draft if prefilled
+    if (document.getElementById("customerId").value || document.getElementById("linkedInvoice").value) {
+      generateDraft();
+    }
+  });
+</script>
+{% endblock %}

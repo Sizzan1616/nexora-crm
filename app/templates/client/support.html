@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+{% block title %}Help & Support - NEXORA CRM{% endblock %}
+{% block page_title %}Helpdesk & Support{% endblock %}
+
+{% block content %}
+<div style="display: grid; grid-template-columns: 1fr 1.6fr; gap: 24px; align-items: flex-start;">
+  <!-- Submit Ticket Form -->
+  <div class="card" style="margin-bottom: 0;">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Open Support Request</h3>
+        <p class="card-subtitle">Direct line to our platform engineering and billing desk</p>
+      </div>
+    </div>
+
+    <form method="POST" action="{{ url_for('support.index') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="form-group">
+        <label class="form-label">Subject / Issue Title <span style="color: var(--danger);">*</span></label>
+        <input type="text" name="subject" class="form-control" required placeholder="e.g. Question regarding GST e-Invoicing format">
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Category</label>
+          <select name="category" class="form-control">
+            <option value="General">General Inquiry</option>
+            <option value="Billing">Billing & GST Compliance</option>
+            <option value="Technical">Technical / Bug Report</option>
+            <option value="Feature">Feature Request</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Priority</label>
+          <select name="priority" class="form-control">
+            <option value="Low">Low</option>
+            <option value="Medium" selected>Medium</option>
+            <option value="High">High</option>
+            <option value="Urgent">Urgent</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Detailed Description <span style="color: var(--danger);">*</span></label>
+        <textarea name="description" class="form-control" required style="min-height: 120px;" placeholder="Please describe the issue or query in detail..."></textarea>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width: 100%;">Submit Support Ticket</button>
+    </form>
+  </div>
+
+  <!-- Ticket History -->
+  <div class="card" style="margin-bottom: 0;">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Your Support History ({{ tickets|length }})</h3>
+        <p class="card-subtitle">All requests logged under {{ current_user.business_name }}</p>
+      </div>
+    </div>
+
+    {% if tickets %}
+      <div style="display: flex; flex-direction: column; gap: 16px;">
+        {% for t in tickets %}
+          <div class="support-ticket-item" style="border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 16px;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
+              <div>
+                <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700;">#{{ t.id }} • {{ t.category }}</span>
+                <h4 style="font-size: 1rem; font-weight: 700; color: var(--text-main); margin-top: 2px;">{{ t.subject }}</h4>
+              </div>
+              <div style="display: flex; gap: 6px;">
+                <span class="badge {% if t.status == 'Resolved' %}badge-success{% elif t.status == 'In Progress' %}badge-info{% elif t.status == 'Open' %}badge-warning{% else %}badge-neutral{% endif %}">
+                  {{ t.status }}
+                </span>
+                <span class="badge {% if t.priority in ['High', 'Urgent'] %}badge-danger{% else %}badge-neutral{% endif %}">
+                  {{ t.priority }}
+                </span>
+              </div>
+            </div>
+
+            <p style="font-size: 0.88rem; color: var(--text-main); line-height: 1.5; margin-bottom: 12px;">
+              {{ t.description }}
+            </p>
+
+            <div style="font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 10px;">
+              Logged on {{ t.created_at|datetime_format }}
+            </div>
+
+            <!-- Admin Response Block if available -->
+            {% if t.admin_response %}
+              <div class="admin-response-box" style="border-left: 3px solid var(--primary); padding: 12px 14px; border-radius: 4px; margin-top: 10px;">
+                <div style="font-size: 0.78rem; font-weight: 700; color: var(--primary); margin-bottom: 4px; display: flex; align-items: center; gap: 6px;">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                  Platform Admin Response
+                </div>
+                <p style="font-size: 0.85rem; color: var(--text-main); line-height: 1.5; margin: 0;">{{ t.admin_response }}</p>
+                <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 4px;">Updated: {{ t.updated_at|datetime_format }}</div>
+              </div>
+            {% else %}
+              <div style="font-size: 0.78rem; color: var(--text-muted); font-style: italic;">
+                ⏳ Awaiting administrator review...
+              </div>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div style="text-align: center; padding: 40px 20px; color: var(--text-secondary); font-size: 0.88rem;">
+        No support tickets created yet. Submit a request using the form on the left if you need assistance.
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+

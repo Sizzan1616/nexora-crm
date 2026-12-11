@@ -1,0 +1,201 @@
+{% extends 'base.html' %}
+{% block title %}Leads & Sales Pipeline - NEXORA CRM{% endblock %}
+{% block page_title %}Sales Pipeline Kanban{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom: 20px;">
+  <div class="card-header" style="flex-wrap: wrap; gap: 16px;">
+    <div>
+      <h3 class="card-title">Commercial Deals & Pipeline</h3>
+      <p class="card-subtitle">Track opportunities through deal stages to close higher conversions</p>
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <button class="btn btn-primary" data-modal-target="newLeadModal">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        New Opportunity
+      </button>
+    </div>
+  </div>
+
+  <!-- Search & Filter Controls -->
+  <form method="GET" action="{{ url_for('leads.list_leads') }}" style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
+    <div style="flex-grow: 1; min-width: 220px;">
+      <input type="text" name="search" class="form-control" placeholder="Search opportunities, contacts or companies..." value="{{ search }}">
+    </div>
+    <div style="width: 150px;">
+      <select name="priority" class="form-control" onchange="this.form.submit()">
+        <option value="">All Priorities</option>
+        <option value="High" {% if priority == 'High' %}selected{% endif %}>High Priority</option>
+        <option value="Medium" {% if priority == 'Medium' %}selected{% endif %}>Medium</option>
+        <option value="Low" {% if priority == 'Low' %}selected{% endif %}>Low</option>
+      </select>
+    </div>
+    <div style="width: 150px;">
+      <select name="stage" class="form-control" onchange="this.form.submit()">
+        <option value="">All Stages</option>
+        {% for s in stages %}
+          <option value="{{ s }}" {% if stage_filter == s %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn btn-secondary">Filter</button>
+    {% if search or priority or stage_filter %}
+      <a href="{{ url_for('leads.list_leads') }}" class="btn btn-secondary">Clear</a>
+    {% endif %}
+  </form>
+</div>
+
+<!-- Kanban Visual Board -->
+<div class="kanban-board">
+  {% for stage in stages %}
+    <div class="kanban-col">
+      <div class="kanban-col-header">
+        <span class="kanban-title">
+          <span style="width: 10px; height: 10px; border-radius: 50%; background: {% if stage == 'Won' %}var(--success){% elif stage == 'Lost' %}var(--danger){% elif stage in ['Qualified', 'Proposal'] %}var(--primary){% else %}#9CA3AF{% endif %};"></span>
+          {{ stage }}
+        </span>
+        <span class="badge badge-neutral">{{ kanban_columns[stage]|length }}</span>
+      </div>
+
+      <div class="kanban-cards">
+        {% for lead in kanban_columns[stage] %}
+          <div class="lead-card">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
+              <span class="badge {% if lead.priority == 'High' %}badge-danger{% elif lead.priority == 'Medium' %}badge-warning{% else %}badge-neutral{% endif %}" style="font-size: 0.7rem;">
+                {{ lead.priority }}
+              </span>
+              <span style="font-size: 0.72rem; color: var(--text-muted);">{{ lead.source }}</span>
+            </div>
+
+            <div class="lead-name">{{ lead.name }}</div>
+            {% if lead.company %}
+              <div class="lead-company">{{ lead.company }}</div>
+            {% endif %}
+
+            {% if lead.notes %}
+              <div class="lead-notes" style="font-size: 0.78rem; padding: 6px; border-radius: 4px; margin-bottom: 6px;">
+                {{ lead.notes }}
+              </div>
+            {% endif %}
+
+            <div class="lead-footer">
+              <span class="lead-value">{{ lead.deal_value|currency_inr }}</span>
+              <!-- Quick stage advance dropdown -->
+              <form method="POST" action="{{ url_for('leads.update_stage', id=lead.id) }}" style="margin: 0;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <select name="stage" onchange="this.form.submit()" style="font-size: 0.72rem; padding: 2px 4px; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-primary);">
+                  {% for s in stages %}
+                    <option value="{{ s }}" {% if lead.stage == s %}selected{% endif %}>{{ s }}</option>
+                  {% endfor %}
+                </select>
+              </form>
+            </div>
+          </div>
+        {% else %}
+          <div style="text-align: center; color: var(--text-muted); font-size: 0.8rem; padding: 30px 10px;">
+            No deals in {{ stage }}
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% endfor %}
+</div>
+
+<!-- New Lead Modal -->
+<div class="modal-backdrop" id="newLeadModal">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h3 class="modal-title">Create Sales Opportunity</h3>
+      <button type="button" class="modal-close">&times;</button>
+    </div>
+    <form method="POST" action="{{ url_for('leads.create_lead') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Opportunity / Lead Name <span style="color: var(--danger);">*</span></label>
+          <input type="text" name="name" class="form-control" required placeholder="e.g. 5x VFD Drive retrofitting deal">
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Company / Account</label>
+            <input type="text" name="company" class="form-control" placeholder="Company Name">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Link Existing Customer</label>
+            <select name="customer_id" class="form-control">
+              <option value="">-- Optional Link --</option>
+              {% for c in customers %}
+                <option value="{{ c.id }}">{{ c.name }} ({{ c.company or 'No Company' }})</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Contact Email</label>
+            <input type="email" name="email" class="form-control" placeholder="client@domain.in">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Phone / WhatsApp</label>
+            <input type="text" name="phone" class="form-control" placeholder="+91 98...">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Pipeline Stage</label>
+            <select name="stage" class="form-control">
+              {% for s in stages %}
+                <option value="{{ s }}">{{ s }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Priority</label>
+            <select name="priority" class="form-control">
+              <option value="Low">Low</option>
+              <option value="Medium" selected>Medium</option>
+              <option value="High">High</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Estimated Deal Value (₹)</label>
+            <input type="number" step="0.01" name="deal_value" class="form-control" placeholder="0.00">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Lead Source</label>
+            <select name="source" class="form-control">
+              <option value="Website">Website</option>
+              <option value="WhatsApp">WhatsApp</option>
+              <option value="Referral">Customer Referral</option>
+              <option value="Cold Call">Cold Outreach</option>
+              <option value="Exhibition">Exhibition / Expo</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Expected Close Date</label>
+          <input type="date" name="expected_close_date" class="form-control">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Deal Requirements & Notes</label>
+          <textarea name="notes" class="form-control" placeholder="Scope, customer requirements, quotation references..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary modal-close">Cancel</button>
+        <button type="submit" class="btn btn-primary">Add Opportunity</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+

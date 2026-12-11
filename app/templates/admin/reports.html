@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+{% block title %}System Telemetry & Reports - Platform Admin{% endblock %}
+{% block page_title %}Platform Usage & Business Telemetry{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
+  <div>
+    <h3 style="font-size: 1.25rem; font-weight: 700;">Global Platform Usage & Telemetry</h3>
+    <p style="color: var(--text-secondary); font-size: 0.88rem;">System metrics across all registered tenants and database records</p>
+  </div>
+  <a href="{{ url_for('admin.export_users_csv') }}" class="btn btn-secondary btn-sm">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+    Export Registered Businesses CSV
+  </a>
+</div>
+
+<!-- Global Metrics -->
+<div class="metrics-grid">
+  <div class="metric-card">
+    <div>
+      <div class="metric-title">Registered Businesses</div>
+      <div class="metric-value">{{ total_biz }}</div>
+      <div class="metric-sub"><span style="color: var(--text-secondary);">Client Workspaces</span></div>
+    </div>
+    <div class="metric-icon-box indigo">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>
+    </div>
+  </div>
+
+  <div class="metric-card">
+    <div>
+      <div class="metric-title">Platform Customers</div>
+      <div class="metric-value">{{ total_cust }}</div>
+      <div class="metric-sub"><span style="color: var(--text-secondary);">Accounts Managed</span></div>
+    </div>
+    <div class="metric-icon-box purple">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+    </div>
+  </div>
+
+  <div class="metric-card">
+    <div>
+      <div class="metric-title">Platform Gross Sales</div>
+      <div class="metric-value">{{ total_rev|currency_inr }}</div>
+      <div class="metric-sub"><span style="color: var(--success); font-weight: 600;">{{ total_ord }} Total Orders</span></div>
+    </div>
+    <div class="metric-icon-box green">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v12M15 9.5H9.5a2.5 2.5 0 0 0 0 5H14a2.5 2.5 0 0 1 0 5H9"></path></svg>
+    </div>
+  </div>
+
+  <div class="metric-card">
+    <div>
+      <div class="metric-title">Tax Invoices Billed</div>
+      <div class="metric-value">{{ total_inv|currency_inr }}</div>
+      <div class="metric-sub"><span style="color: var(--text-secondary);">GST Compliant Volume</span></div>
+    </div>
+    <div class="metric-icon-box amber">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path></svg>
+    </div>
+  </div>
+</div>
+
+<!-- Top Businesses by Customer Count -->
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">Top Active Businesses by Customer Portfolio</h3>
+  </div>
+  {% if top_businesses %}
+    <div class="table-responsive" style="border: none;">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Business Name</th>
+            <th>Contact Person</th>
+            <th>Email</th>
+            <th style="text-align: center;">Total Customers</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for u, cust_count in top_businesses %}
+            <tr>
+              <td><strong>{{ u.business_name }}</strong></td>
+              <td>{{ u.full_name }}</td>
+              <td>{{ u.email }}</td>
+              <td style="text-align: center;"><strong>{{ cust_count }}</strong></td>
+              <td>
+                <span class="badge {% if u.is_active %}badge-success{% else %}badge-danger{% endif %}">
+                  {{ 'Active' if u.is_active else 'Suspended' }}
+                </span>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p style="text-align: center; color: var(--text-secondary); padding: 30px 0;">No business activity recorded yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

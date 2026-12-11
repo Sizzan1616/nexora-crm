@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+{% block title %}{{ campaign.title }} - Campaign Logs - NEXORA CRM{% endblock %}
+{% block page_title %}Campaign Delivery Report{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+  <div>
+    <a href="{{ url_for('email_marketing.campaigns') }}" style="font-size: 0.85rem; color: var(--text-muted); display: inline-flex; align-items: center; gap: 4px; margin-bottom: 6px;">
+      &larr; Back to Campaigns
+    </a>
+    <h2 style="font-size: 1.45rem; font-weight: 800; color: var(--text-main); letter-spacing: -0.02em;">
+      {{ campaign.title }}
+    </h2>
+    <p style="color: var(--text-secondary); font-size: 0.88rem;">
+      Subject: <strong>{{ campaign.subject }}</strong> &bull; Dispatched via {{ campaign.provider.upper() }}
+    </p>
+  </div>
+  <div>
+    {% if campaign.status == 'completed' %}
+      <span class="badge badge-success" style="font-size: 0.85rem; padding: 6px 14px;">Completed</span>
+    {% elif campaign.status == 'sending' %}
+      <span class="badge badge-info" style="font-size: 0.85rem; padding: 6px 14px;">In Progress (Sending)</span>
+    {% elif campaign.status == 'failed' %}
+      <span class="badge badge-danger" style="font-size: 0.85rem; padding: 6px 14px;">Failed</span>
+    {% else %}
+      <span class="badge badge-warning" style="font-size: 0.85rem; padding: 6px 14px;">Queued</span>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Progress Metrics -->
+<div class="metrics-grid">
+  <div class="metric-card">
+    <div>
+      <div class="metric-title">Target Recipients</div>
+      <div class="metric-value">{{ campaign.total_recipients }}</div>
+    </div>
+    <div class="metric-icon-box indigo">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>
+    </div>
+  </div>
+
+  <div class="metric-card">
+    <div>
+      <div class="metric-title">Successfully Sent</div>
+      <div class="metric-value" style="color: var(--success);">{{ campaign.sent_count }}</div>
+    </div>
+    <div class="metric-icon-box green">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+    </div>
+  </div>
+
+  <div class="metric-card">
+    <div>
+      <div class="metric-title">Failed / Skipped</div>
+      <div class="metric-value" style="color: {% if campaign.failed_count > 0 %}var(--danger){% else %}var(--text-main){% endif %};">{{ campaign.failed_count }}</div>
+    </div>
+    <div class="metric-icon-box red">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+    </div>
+  </div>
+
+  <div class="metric-card">
+    <div>
+      <div class="metric-title">Delivery Rate</div>
+      <div class="metric-value">
+        {% set rate = ((campaign.sent_count / (campaign.total_recipients or 1)) * 100)|round %}
+        {{ rate }}%
+      </div>
+    </div>
+    <div class="metric-icon-box purple">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+    </div>
+  </div>
+</div>
+
+<!-- Detailed Logs Breakdown -->
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h3 class="card-title">Detailed Delivery & Bounce Log</h3>
+      <p class="card-subtitle">Per-recipient delivery verification, error messages, and message IDs</p>
+    </div>
+  </div>
+
+  {% if logs %}
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Recipient</th>
+            <th>Email</th>
+            <th>Status</th>
+            <th>Provider Message ID / Error</th>
+            <th>Sent Timestamp</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for log in logs %}
+            <tr>
+              <td>
+                {% if log.customer %}
+                  <strong><a href="{{ url_for('customers.customer_detail', id=log.customer.id) }}">{{ log.recipient_name or log.customer.name }}</a></strong>
+                {% else %}
+                  {{ log.recipient_name or '—' }}
+                {% endif %}
+              </td>
+              <td><code>{{ log.recipient_email }}</code></td>
+              <td>
+                {% if log.status == 'sent' %}
+                  <span class="badge badge-success">Sent</span>
+                {% elif log.status == 'failed' %}
+                  <span class="badge badge-danger">Failed</span>
+                {% elif log.status == 'skipped' %}
+                  <span class="badge badge-warning">Skipped (Unsub)</span>
+                {% else %}
+                  <span class="badge badge-neutral">Queued</span>
+                {% endif %}
+              </td>
+              <td style="font-size: 0.8rem; color: var(--text-secondary); max-width: 320px;">
+                {% if log.error_message %}
+                  <span style="color: var(--danger);">{{ log.error_message }}</span>
+                {% elif log.message_id %}
+                  <code style="font-size: 0.75rem;">{{ log.message_id }}</code>
+                {% else %}
+                  —
+                {% endif %}
+              </td>
+              <td style="font-size: 0.8rem; color: var(--text-muted);">
+                {{ log.sent_at|datetime_format if log.sent_at else 'In queue' }}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p style="text-align: center; color: var(--text-muted); padding: 40px 0;">No logs found for this campaign.</p>
+  {% endif %}
+</div>
+{% endblock %}

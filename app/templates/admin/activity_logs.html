@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block title %}Super Admin - Activity Logs - NEXORA CRM{% endblock %}
+{% block page_title %}System Audit & Activity Logs{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+  <div>
+    <h2 style="font-size: 1.4rem; font-weight: 800; color: var(--text-main); letter-spacing: -0.02em;">
+      Platform Audit Trail & Security Events 🛡️
+    </h2>
+    <p style="color: var(--text-secondary); font-size: 0.88rem;">
+      Full compliance tracking: account modifications, subscription upgrades, cancellations, and administrative events.
+    </p>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">Recent Event Stream</h3>
+  </div>
+
+  {% if logs %}
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Event ID</th>
+            <th>Business / Tenant</th>
+            <th>Action Code</th>
+            <th>Description</th>
+            <th>IP Address</th>
+            <th>Timestamp</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for l in logs %}
+            <tr>
+              <td><code>#EVT-{{ l.id }}</code></td>
+              <td><strong>{{ l.business_name or 'System' }}</strong></td>
+              <td><span class="badge badge-info">{{ l.action }}</span></td>
+              <td style="font-size: 0.85rem; color: var(--text-main); max-width: 380px;">{{ l.description }}</td>
+              <td><code style="font-size: 0.78rem;">{{ l.ip_address or '127.0.0.1' }}</code></td>
+              <td style="font-size: 0.8rem; color: var(--text-muted);">{{ l.created_at|datetime_format }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p style="text-align: center; color: var(--text-muted); padding: 48px 0;">No system activity logs recorded yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

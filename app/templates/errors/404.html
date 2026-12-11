@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}404 Not Found - NEXORA CRM{% endblock %}
+{% block content %}
+<div class="card" style="text-align: center; padding: 60px 20px;">
+  <div style="font-size: 3rem; color: var(--warning); margin-bottom: 16px;">
+    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+  </div>
+  <h2 style="font-size: 1.5rem; font-weight: 700; margin-bottom: 8px;">Resource Not Found (404)</h2>
+  <p style="color: var(--text-secondary); max-width: 480px; margin: 0 auto 24px;">
+    The requested CRM entity, customer record, or pipeline view could not be located. It may have been removed or belongs to another business partition.
+  </p>
+  <a href="{{ url_for('main.index') }}" class="btn btn-primary">Return Home</a>
+</div>
+{% endblock %}
+

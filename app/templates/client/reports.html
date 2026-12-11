@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+{% block title %}Business Analytics & Reports - NEXORA CRM{% endblock %}
+{% block page_title %}Analytics & Performance Reports{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
+  <div>
+    <h3 style="font-size: 1.25rem; font-weight: 700;">Executive Performance Summary</h3>
+    <p style="color: var(--text-secondary); font-size: 0.88rem;">Derived from live database sales, invoices, and pipeline conversion data</p>
+  </div>
+  <a href="{{ url_for('reports.export_customers_csv') }}" class="btn btn-secondary btn-sm">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+    Export Customer CSV
+  </a>
+</div>
+
+<!-- Key Performance Indicators Grid -->
+<div class="metrics-grid">
+  <div class="metric-card">
+    <div>
+      <div class="metric-title">Lead Conversion Rate</div>
+      <div class="metric-value">{{ conversion_rate }}%</div>
+      <div class="metric-sub"><span class="badge badge-success">{{ won_leads }} Won / {{ total_leads }} Total Leads</span></div>
+    </div>
+    <div class="metric-icon-box purple">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+    </div>
+  </div>
+
+  <div class="metric-card">
+    <div>
+      <div class="metric-title">Total Orders Revenue</div>
+      <div class="metric-value">{{ total_revenue|currency_inr }}</div>
+      <div class="metric-sub"><span style="color: var(--text-secondary);">Direct Dispatches</span></div>
+    </div>
+    <div class="metric-icon-box green">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v12M15 9.5H9.5a2.5 2.5 0 0 0 0 5H14a2.5 2.5 0 0 1 0 5H9"></path></svg>
+    </div>
+  </div>
+
+  <div class="metric-card">
+    <div>
+      <div class="metric-title">Total Invoiced (GST)</div>
+      <div class="metric-value">{{ total_invoiced|currency_inr }}</div>
+      <div class="metric-sub"><span style="color: var(--text-secondary);">Tax Invoices Generated</span></div>
+    </div>
+    <div class="metric-icon-box indigo">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path></svg>
+    </div>
+  </div>
+
+  <div class="metric-card">
+    <div>
+      <div class="metric-title">Uncollected Receivables</div>
+      <div class="metric-value">{{ pending_receivables|currency_inr }}</div>
+      <div class="metric-sub"><span class="badge badge-warning">Awaiting Settlement</span></div>
+    </div>
+    <div class="metric-icon-box amber">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+    </div>
+  </div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 24px;">
+  <!-- Pipeline Conversion Distribution -->
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">Lead Pipeline Volume by Stage</h3>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 14px; margin-top: 6px;">
+      {% for stage, count in lead_distribution.items() %}
+        <div>
+          <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 4px;">
+            <span style="font-weight: 600;">{{ stage }}</span>
+            <span style="color: var(--text-secondary);">{{ count }} opportunity(ies)</span>
+          </div>
+          <div style="height: 10px; background: #EEF2F6; border-radius: 9999px; overflow: hidden;">
+            <div style="height: 100%; border-radius: 9999px; width: {{ [(count * 25), 100]|min }}%; background: {% if stage == 'Won' %}var(--success){% elif stage == 'Lost' %}var(--danger){% else %}var(--primary){% endif %};"></div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Top Products by Sales Revenue -->
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">Top Products by Cumulative Revenue</h3>
+    </div>
+    {% if top_products %}
+      <div class="table-responsive" style="border: none;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Product SKU / Title</th>
+              <th style="text-align: center;">Units Sold</th>
+              <th style="text-align: right;">Generated Revenue</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p_name, data in top_products %}
+              <tr>
+                <td><strong>{{ p_name }}</strong></td>
+                <td style="text-align: center;">{{ data.units }}</td>
+                <td style="text-align: right;"><strong>{{ data.revenue|currency_inr }}</strong></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p style="text-align: center; color: var(--text-secondary); padding: 30px 0;">No sales order history recorded yet.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+

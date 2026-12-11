@@ -1,0 +1,155 @@
+{% extends 'base.html' %}
+{% block title %}Follow-Ups & Tasks - NEXORA CRM{% endblock %}
+{% block page_title %}Tasks & Reminders{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header" style="flex-wrap: wrap; gap: 16px;">
+    <div>
+      <h3 class="card-title">Commercial Follow-Ups & Tasks</h3>
+      <p class="card-subtitle">Keep tabs on customer calls, quotation reminders, and payment requests</p>
+    </div>
+    <button class="btn btn-primary" data-modal-target="newFollowupModal">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+      Schedule Follow-Up
+    </button>
+  </div>
+
+  <!-- Filter Pills -->
+  <div style="display: flex; gap: 10px; margin-bottom: 24px; flex-wrap: wrap;">
+    <a href="{{ url_for('followups.list_followups', status='Pending') }}" class="btn {% if status_filter == 'Pending' %}btn-primary{% else %}btn-secondary{% endif %} btn-sm">
+      Pending ({{ pending_count }})
+    </a>
+    <a href="{{ url_for('followups.list_followups', status='Overdue') }}" class="btn {% if status_filter == 'Overdue' %}btn-danger{% else %}btn-secondary{% endif %} btn-sm">
+      Overdue ({{ overdue_count }})
+    </a>
+    <a href="{{ url_for('followups.list_followups', status='Completed') }}" class="btn {% if status_filter == 'Completed' %}btn-success{% else %}btn-secondary{% endif %} btn-sm">
+      Completed ({{ completed_count }})
+    </a>
+    <a href="{{ url_for('followups.list_followups', status='All') }}" class="btn {% if status_filter == 'All' %}btn-primary{% else %}btn-secondary{% endif %} btn-sm">
+      All Tasks
+    </a>
+  </div>
+
+  {% if followups %}
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      {% for f in followups %}
+        <div style="display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); flex-wrap: wrap; gap: 12px;">
+          <div style="display: flex; align-items: flex-start; gap: 14px; flex-grow: 1;">
+            <form method="POST" action="{{ url_for('followups.toggle_status', id=f.id) }}" style="margin-top: 2px;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" style="width: 22px; height: 22px; border-radius: 6px; border: 2px solid {% if f.status == 'Completed' %}var(--success){% else %}#D1D5DB{% endif %}; background: {% if f.status == 'Completed' %}var(--success){% else %}white{% endif %}; cursor: pointer; display: flex; align-items: center; justify-content: center; color: white;">
+                {% if f.status == 'Completed' %}✓{% endif %}
+              </button>
+            </form>
+
+            <div style="flex-grow: 1;">
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px;">
+                <span style="font-weight: 600; font-size: 0.95rem; {% if f.status == 'Completed' %}text-decoration: line-through; color: var(--text-muted);{% endif %}">
+                  {{ f.title }}
+                </span>
+                <span class="badge {% if f.priority == 'High' %}badge-danger{% elif f.priority == 'Medium' %}badge-warning{% else %}badge-neutral{% endif %}">
+                  {{ f.priority }}
+                </span>
+                {% if f.is_overdue %}
+                  <span class="badge badge-danger">Overdue</span>
+                {% endif %}
+              </div>
+
+              {% if f.description %}
+                <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 6px;">{{ f.description }}</p>
+              {% endif %}
+
+              <div style="font-size: 0.78rem; color: var(--text-secondary); display: flex; gap: 16px; flex-wrap: wrap;">
+                <span>📅 Scheduled: <strong>{{ f.due_at|datetime_format }}</strong></span>
+                {% if f.customer %}
+                  <span>👤 Client: <a href="{{ url_for('customers.customer_detail', id=f.customer.id) }}"><strong>{{ f.customer.name }}</strong></a></span>
+                {% endif %}
+                {% if f.lead %}
+                  <span>🎯 Deal: <strong>{{ f.lead.name }}</strong></span>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <form method="POST" action="{{ url_for('followups.delete_followup', id=f.id) }}" onsubmit="return confirm('Delete this follow-up reminder?');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-secondary btn-sm" style="color: var(--danger); border-color: #FECACA;">Delete</button>
+            </form>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div style="text-align: center; padding: 60px 20px; background: var(--bg-surface-subtle); border-radius: var(--radius-md); border: 1px dashed var(--border-color);">
+      <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 16px;">No follow-up reminders found under current filter.</p>
+      <button class="btn btn-primary" data-modal-target="newFollowupModal">Schedule Follow-Up</button>
+    </div>
+  {% endif %}
+</div>
+
+<!-- New FollowUp Modal -->
+<div class="modal-backdrop" id="newFollowupModal">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h3 class="modal-title">Schedule Follow-Up Task</h3>
+      <button type="button" class="modal-close">&times;</button>
+    </div>
+    <form method="POST" action="{{ url_for('followups.create_followup') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Task Title <span style="color: var(--danger);">*</span></label>
+          <input type="text" name="title" class="form-control" required placeholder="e.g. Call regarding revised quotation">
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Scheduled Date & Time <span style="color: var(--danger);">*</span></label>
+            <input type="datetime-local" name="due_at" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Priority</label>
+            <select name="priority" class="form-control">
+              <option value="Low">Low</option>
+              <option value="Medium" selected>Medium</option>
+              <option value="High">High</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Link Customer (Optional)</label>
+            <select name="customer_id" class="form-control">
+              <option value="">-- None --</option>
+              {% for c in customers %}
+                <option value="{{ c.id }}">{{ c.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Link Lead (Optional)</label>
+            <select name="lead_id" class="form-control">
+              <option value="">-- None --</option>
+              {% for l in leads %}
+                <option value="{{ l.id }}">{{ l.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Notes & Agenda</label>
+          <textarea name="description" class="form-control" placeholder="What points need to be discussed?"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary modal-close">Cancel</button>
+        <button type="submit" class="btn btn-primary">Schedule Task</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

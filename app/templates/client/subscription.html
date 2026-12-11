@@ -1,0 +1,905 @@
+{% extends 'base.html' %}
+{% block title %}Subscription & Billing Plans - NEXORA CRM{% endblock %}
+{% block page_title %}Workspace Subscription & Billing{% endblock %}
+
+{% block extra_head %}
+<style>
+/* ═══════════════════════════════════════════
+   PAYMENT MODAL — Fully self-contained CSS
+   No dependency on global app.css modals
+   ═══════════════════════════════════════════ */
+
+/* Overlay backdrop */
+#payModal {
+  display: none !important;
+  position: fixed !important;
+  top: 0 !important; left: 0 !important;
+  width: 100% !important; height: 100% !important;
+  background: rgba(10, 15, 30, 0.80) !important;
+  backdrop-filter: blur(8px) !important;
+  z-index: 999999 !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 16px !important;
+  box-sizing: border-box !important;
+}
+#payModal.pm-open {
+  display: flex !important;
+}
+
+/* Modal panel */
+#payModal .pm-panel {
+  background: #ffffff;
+  border-radius: 20px;
+  max-width: 480px;
+  width: 100%;
+  box-shadow: 0 32px 80px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.08);
+  overflow: hidden;
+  animation: pmPop 0.25s cubic-bezier(.34,1.4,.64,1) both;
+  max-height: 92vh;
+  overflow-y: auto;
+}
+
+@keyframes pmPop {
+  from { transform: scale(0.85) translateY(20px); opacity: 0; }
+  to   { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+/* Header */
+#payModal .pm-head {
+  background: linear-gradient(135deg, #0F172A 0%, #1E1B4B 100%);
+  padding: 22px 24px 18px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  position: sticky; top: 0; z-index: 10;
+}
+#payModal .pm-head-txt h3 {
+  color: #ffffff; font-size: 1.1rem; font-weight: 800;
+  margin: 0; line-height: 1.3;
+}
+#payModal .pm-head-txt p {
+  color: #818CF8; font-size: 0.72rem; margin: 4px 0 0;
+  letter-spacing: 0.08em; text-transform: uppercase; font-weight: 700;
+}
+#payModal .pm-close {
+  background: rgba(255,255,255,0.12);
+  border: none; color: #fff; border-radius: 8px;
+  width: 34px; height: 34px; cursor: pointer; font-size: 1.3rem;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  transition: background 0.15s;
+}
+#payModal .pm-close:hover { background: rgba(255,255,255,0.22); }
+
+/* Body */
+#payModal .pm-body { padding: 20px 24px 24px; }
+
+/* Tabs */
+#payModal .pm-tabs {
+  display: flex;
+  border: 2px solid #E2E8F0;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+#payModal .pm-tab {
+  flex: 1; padding: 10px 8px;
+  text-align: center; font-size: 0.83rem; font-weight: 700;
+  border: none; background: #F8FAFC; cursor: pointer;
+  color: #64748B; transition: all 0.15s;
+}
+#payModal .pm-tab:first-child { border-right: 1px solid #E2E8F0; }
+#payModal .pm-tab.pm-tab-active {
+  background: #4F46E5; color: #fff;
+}
+#payModal .pm-tab:hover:not(.pm-tab-active) { background: #EEF2FF; color: #4F46E5; }
+
+/* Tab panels */
+#payModal .pm-panel-content { display: none; }
+#payModal .pm-panel-content.pm-active { display: block; }
+
+/* QR Box */
+#payModal .pm-qr-box {
+  text-align: center;
+  padding: 16px;
+  background: #F8FAFC;
+  border: 2px dashed #CBD5E1;
+  border-radius: 14px;
+  margin-bottom: 16px;
+}
+#payModal .pm-qr-box img {
+  width: 210px; height: 210px;
+  object-fit: contain;
+  display: block; margin: 0 auto 10px;
+  border-radius: 8px;
+}
+#payModal .pm-amount {
+  font-size: 2rem; font-weight: 800; color: #1E293B;
+  letter-spacing: -0.03em; display: block; margin-bottom: 4px;
+}
+#payModal .pm-badge {
+  display: inline-block;
+  background: #ECFDF5; color: #059669;
+  border: 1px solid #A7F3D0;
+  padding: 2px 10px; border-radius: 999px;
+  font-size: 0.72rem; font-weight: 700;
+}
+
+/* Input row */
+#payModal .pm-field { margin-bottom: 14px; }
+#payModal .pm-field label {
+  display: block; font-size: 0.8rem; font-weight: 700;
+  color: #374151; margin-bottom: 6px;
+}
+#payModal .pm-field input {
+  width: 100%; border: 1.5px solid #D1D5DB;
+  border-radius: 8px; padding: 10px 12px; font-size: 0.9rem;
+  color: #1E293B; background: #fff;
+  outline: none; box-sizing: border-box;
+  transition: border-color 0.15s;
+}
+#payModal .pm-field input:focus {
+  border-color: #4F46E5;
+  box-shadow: 0 0 0 3px rgba(79,70,229,0.12);
+}
+
+/* OTP row */
+#payModal .pm-otp-row { display: flex; gap: 8px; }
+#payModal .pm-otp-row input { flex: 1; letter-spacing: 4px; font-weight: 700; }
+#payModal .pm-btn-otp {
+  background: #fff; border: 1.5px solid #4F46E5;
+  color: #4F46E5; border-radius: 8px; padding: 0 14px;
+  font-size: 0.8rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+  flex-shrink: 0; transition: all 0.15s;
+}
+#payModal .pm-btn-otp:hover { background: #EEF2FF; }
+#payModal .pm-btn-otp:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* OTP message */
+#payModal .pm-otp-msg { font-size: 0.75rem; margin-top: 5px; min-height: 18px; }
+
+/* Error box */
+#payModal .pm-err {
+  display: none;
+  background: #FFF1F2; border: 1px solid #FECDD3;
+  color: #DC2626; padding: 10px 14px; border-radius: 8px;
+  font-size: 0.82rem; margin-bottom: 14px;
+}
+
+/* Primary action button */
+#payModal .pm-btn-pay {
+  width: 100%; padding: 13px 20px;
+  background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
+  color: #fff; border: none; border-radius: 10px;
+  font-size: 0.95rem; font-weight: 800; cursor: pointer;
+  box-shadow: 0 4px 16px rgba(79,70,229,0.4);
+  transition: opacity 0.15s, transform 0.1s;
+  letter-spacing: 0.01em;
+}
+#payModal .pm-btn-pay:hover:not(:disabled) {
+  opacity: 0.93; transform: translateY(-1px);
+}
+#payModal .pm-btn-pay:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+#payModal .pm-footnote {
+  text-align: center; font-size: 0.72rem; color: #94A3B8;
+  margin-top: 10px; line-height: 1.5;
+}
+
+/* Razorpay panel */
+#payModal .pm-rzp-info {
+  background: #F8FAFC; border: 1px solid #E2E8F0;
+  border-radius: 10px; padding: 14px; margin-bottom: 16px;
+  font-size: 0.82rem; color: #64748B; line-height: 1.6;
+}
+#payModal .pm-rzp-info strong { color: #374151; display: block; margin-bottom: 4px; }
+
+/* Success overlay */
+#pmSuccessOverlay {
+  display: none;
+  position: fixed !important;
+  top: 0 !important; left: 0 !important;
+  width: 100% !important; height: 100% !important;
+  background: rgba(10,15,30,0.78) !important;
+  backdrop-filter: blur(10px) !important;
+  z-index: 9999999 !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+#pmSuccessOverlay.pm-open { display: flex !important; }
+#pmSuccessOverlay .pm-success-box {
+  background: #fff; border-radius: 20px; padding: 40px 32px;
+  text-align: center; max-width: 360px; width: 90%;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.3);
+  animation: pmPop 0.3s cubic-bezier(.34,1.4,.64,1) both;
+}
+#pmSuccessOverlay .pm-success-icon { font-size: 3.5rem; margin-bottom: 14px; }
+#pmSuccessOverlay h2 { color: #1E293B; font-size: 1.3rem; font-weight: 800; margin-bottom: 8px; }
+#pmSuccessOverlay p  { color: #64748B; font-size: 0.88rem; margin-bottom: 20px; line-height: 1.5; }
+#pmSuccessOverlay .pm-receipt-btn {
+  display: inline-block; background: #4F46E5; color: #fff;
+  padding: 11px 28px; border-radius: 10px; font-weight: 700;
+  text-decoration: none; font-size: 0.9rem; margin-bottom: 10px;
+}
+#pmSuccessOverlay .pm-reload-btn {
+  display: block; margin-top: 8px; background: #F1F5F9;
+  border: none; padding: 9px 24px; border-radius: 8px;
+  cursor: pointer; font-weight: 600; color: #475569; font-size: 0.88rem;
+  width: 100%;
+}
+
+/* Dark mode overrides for subscription page */
+[data-theme="dark"] .pm-panel {
+  background: #131B2E !important;
+  color: #F8FAFC !important;
+}
+[data-theme="dark"] .pm-head-txt h3 { color: #fff !important; }
+[data-theme="dark"] .pm-body { background: #131B2E; }
+[data-theme="dark"] .pm-tabs { border-color: #334155 !important; }
+[data-theme="dark"] .pm-tab { background: #1E293B !important; color: #94A3B8 !important; }
+[data-theme="dark"] .pm-tab.pm-tab-active { background: #4F46E5 !important; color: #fff !important; }
+[data-theme="dark"] .pm-qr-box { background: #0B0F19 !important; border-color: #334155 !important; }
+[data-theme="dark"] .pm-amount { color: #F8FAFC !important; }
+[data-theme="dark"] .pm-field input {
+  background: #1E293B !important; border-color: #334155 !important; color: #F8FAFC !important;
+}
+[data-theme="dark"] .pm-field label { color: #CBD5E1 !important; }
+[data-theme="dark"] .pm-rzp-info { background: #1E293B !important; border-color: #334155 !important; color: #94A3B8 !important; }
+[data-theme="dark"] .pm-rzp-info strong { color: #CBD5E1 !important; }
+[data-theme="dark"] .pm-footnote { color: #64748B !important; }
+[data-theme="dark"] .pm-success-box { background: #131B2E !important; }
+[data-theme="dark"] .pm-success-box h2 { color: #F8FAFC !important; }
+[data-theme="dark"] .pm-success-box p { color: #94A3B8 !important; }
+[data-theme="dark"] .pm-reload-btn { background: #1E293B !important; color: #94A3B8 !important; }
+[data-theme="dark"] #pmSuccessOverlay .pm-success-box { background: #131B2E; }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- ─── Page Header ─── -->
+<div style="margin-bottom: 28px;">
+  <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
+    <div>
+      <h2 style="font-size: 1.45rem; font-weight: 800; color: var(--text-main); letter-spacing: -0.02em;">
+        SaaS Plans &amp; Online Billing 💳
+      </h2>
+      <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 4px;">
+        Pay via UPI QR Scanner (GPay / PhonePe / Paytm) or Razorpay Checkout.
+      </p>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px;">
+      <span class="badge {% if current_user.is_subscription_active %}badge-success{% else %}badge-danger{% endif %}" style="font-size: 0.85rem; padding: 6px 14px;">
+        ● {{ current_user.subscription_status.upper() }}
+      </span>
+      {% if days_left is not none and days_left <= 7 and current_user.plan != 'free' %}
+        <span class="badge badge-warning" style="font-size: 0.85rem; padding: 6px 14px;">
+          ⚠️ {{ days_left }} days left
+        </span>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- ─── Current Plan Card ─── -->
+<div class="card" style="background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%); color: white; border: none; margin-bottom: 32px;">
+  <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 20px; border-bottom: 1px solid #334155; padding-bottom: 20px; margin-bottom: 20px;">
+    <div>
+      <span style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: #94A3B8; font-weight: 700;">CURRENT WORKSPACE TIER</span>
+      <h3 style="font-size: 1.6rem; font-weight: 800; color: #FFFFFF; margin-top: 4px; display: flex; align-items: center; gap: 10px;">
+        {{ plan_info.name }}
+        <span class="badge {{ plan_info.badge }}" style="font-size: 0.72rem;">{{ current_user.plan_billing_cycle.upper() }}</span>
+      </h3>
+      <p style="color: #94A3B8; font-size: 0.88rem; margin-top: 2px;">Entity: <strong>{{ current_user.business_name }}</strong></p>
+    </div>
+    <div style="text-align: right;">
+      <div style="font-size: 1.8rem; font-weight: 800; color: #818CF8;">{{ plan_info.price }}<span style="font-size: 0.9rem; color: #94A3B8; font-weight: 500;">/mo</span></div>
+      <div style="font-size: 0.82rem; color: #94A3B8; margin-top: 2px;">
+        {% if current_user.subscription_end_date %}
+          Expires: <strong style="color: #F8FAFC;">{{ current_user.subscription_end_date|date_format }}</strong>
+          {% if days_left is not none %}({{ days_left }} days left){% endif %}
+        {% else %}
+          Free tier: <strong style="color: #F8FAFC;">Active Forever</strong>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Usage Meters -->
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px;">
+    <div>
+      <div style="display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 6px; color: #CBD5E1;">
+        <span>Customer Directory</span>
+        <strong>{{ customer_count }} / {{ current_user.max_customers }}</strong>
+      </div>
+      <div style="height: 6px; background: #334155; border-radius: 9999px; overflow: hidden;">
+        {% set cust_pct = [((customer_count / (current_user.max_customers or 1)) * 100)|round, 100]|min %}
+        <div style="height: 100%; border-radius: 9999px; width: {{ cust_pct }}%; background: #818CF8;"></div>
+      </div>
+    </div>
+    <div>
+      <div style="display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 6px; color: #CBD5E1;">
+        <span>Monthly GST Invoices</span>
+        <strong>{{ invoice_count }} / {{ current_user.max_invoices }}</strong>
+      </div>
+      <div style="height: 6px; background: #334155; border-radius: 9999px; overflow: hidden;">
+        {% set inv_pct = [((invoice_count / (current_user.max_invoices or 1)) * 100)|round, 100]|min %}
+        <div style="height: 100%; border-radius: 9999px; width: {{ inv_pct }}%; background: #34D399;"></div>
+      </div>
+    </div>
+    <div>
+      <div style="display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 6px; color: #CBD5E1;">
+        <span>AI Copilot &amp; Emails</span>
+        <strong style="color: #A78BFA;">{{ plan_info.ai_limit }}</strong>
+      </div>
+      <div style="height: 6px; background: #334155; border-radius: 9999px; overflow: hidden;">
+        <div style="height: 100%; border-radius: 9999px; width: 100%; background: #A78BFA;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── Billing Toggle ─── -->
+<div style="display: flex; justify-content: center; align-items: center; gap: 12px; margin-bottom: 32px;">
+  <span style="font-weight: 700; font-size: 0.95rem; color: var(--text-main);" id="labelMonthly">Monthly</span>
+  <label style="position: relative; display: inline-block; width: 52px; height: 28px; cursor: pointer;">
+    <input type="checkbox" id="cycleToggle" onchange="toggleBillingCycle(this.checked)" style="opacity: 0; width: 0; height: 0;">
+    <span style="position: absolute; cursor: pointer; inset: 0; background: #CBD5E1; border-radius: 28px; transition: .3s;" id="toggleTrack"></span>
+    <span style="position: absolute; height: 20px; width: 20px; left: 4px; bottom: 4px; background: white; border-radius: 50%; transition: .3s;" id="toggleKnob"></span>
+  </label>
+  <span style="font-weight: 700; font-size: 0.95rem; color: var(--text-secondary);" id="labelYearly">
+    Yearly <span class="badge badge-success" style="font-size: 0.72rem; vertical-align: middle;">SAVE 20%</span>
+  </span>
+</div>
+
+<!-- ─── Plan Cards ─── -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(255px, 1fr)); gap: 24px; margin-bottom: 40px;">
+  {% for p_key in ['free', 'starter', 'growth', 'business'] %}
+    {% set p = plans[p_key] %}
+    {% set is_active = (current_user.plan.lower() == p_key) or (p_key == 'business' and current_user.plan.lower() == 'enterprise') %}
+    <div class="card" style="display: flex; flex-direction: column; justify-content: space-between; position: relative;
+      {% if is_active %}border: 2px solid var(--primary); box-shadow: 0 8px 24px rgba(79,70,229,0.15);{% endif %}">
+      {% if is_active %}
+        <div style="position: absolute; top: -12px; right: 20px; background: var(--primary); color: white; font-size: 0.72rem; font-weight: 800; padding: 2px 10px; border-radius: 999px; text-transform: uppercase;">
+          Current Plan
+        </div>
+      {% endif %}
+
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+          <h4 style="font-size: 1.1rem; font-weight: 800; color: var(--text-main);">{{ p.name }}</h4>
+          <span class="badge {{ p.badge }}">{{ p.badge|replace('badge-','')|capitalize }}</span>
+        </div>
+        <p style="font-size: 0.82rem; color: var(--text-secondary); min-height: 38px; margin-bottom: 14px;">{{ p.description }}</p>
+
+        <div style="margin-bottom: 18px;">
+          <span class="price-monthly" style="font-size: 1.9rem; font-weight: 800; color: var(--text-main);">₹{{ "{:,}".format(p.monthly_price) }}</span>
+          <span class="price-yearly" style="font-size: 1.9rem; font-weight: 800; color: var(--text-main); display: none;">₹{{ "{:,}".format(p.yearly_price) }}</span>
+          <span class="price-sub-monthly" style="font-size: 0.82rem; color: var(--text-muted);">/month</span>
+          <span class="price-sub-yearly" style="font-size: 0.82rem; color: var(--text-muted); display: none;">/year</span>
+        </div>
+
+        <ul style="list-style: none; padding: 0; margin-bottom: 20px; font-size: 0.83rem; color: var(--text-secondary); display: flex; flex-direction: column; gap: 8px;">
+          {% for f in p.features %}
+            <li style="display: flex; align-items: center; gap: 8px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              {{ f }}
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <div>
+        {% if is_active %}
+          <button class="btn btn-secondary" style="width: 100%;" disabled>✓ Current Active Plan</button>
+        {% elif p_key == 'free' %}
+          <form method="POST" action="{{ url_for('subscription.cancel_subscription') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-secondary" style="width: 100%;"
+              onclick="return confirm('Downgrade to Free tier? All premium features will be disabled.')">Downgrade to Free</button>
+          </form>
+        {% else %}
+          <button type="button" class="btn btn-primary"
+            style="width: 100%; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 14px rgba(79,70,229,0.35);"
+            onclick="openPayModal('{{ p_key }}', '{{ p.name }}', {{ p.monthly_price }}, {{ p.yearly_price }})">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>
+            </svg>
+            Subscribe Now &rarr;
+          </button>
+        {% endif %}
+      </div>
+    </div>
+  {% endfor %}
+</div>
+
+<!-- ─── Payment History ─── -->
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h3 class="card-title">Billing &amp; Transaction History</h3>
+      <p class="card-subtitle">Payment records with Razorpay / UPI references</p>
+    </div>
+  </div>
+  {% if payments %}
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Receipt</th><th>Plan</th><th>Amount</th>
+            <th>Cycle</th><th>Payment ID</th><th>Status</th>
+            <th>Date</th><th>Invoice</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for py in payments %}
+            <tr>
+              <td><strong>#RCPT-{{ py.id }}</strong></td>
+              <td><span class="badge badge-info">{{ py.plan|capitalize }}</span></td>
+              <td><strong>₹{{ py.amount }}</strong></td>
+              <td>{{ py.billing_cycle|capitalize }}</td>
+              <td style="font-size: 0.75rem;">
+                <code>{{ py.razorpay_payment_id or py.razorpay_order_id or '—' }}</code>
+              </td>
+              <td>
+                {% if py.status == 'captured' %}<span class="badge badge-success">Paid</span>
+                {% elif py.status == 'failed' %}<span class="badge badge-danger">Failed</span>
+                {% else %}<span class="badge badge-neutral">{{ py.status|capitalize }}</span>{% endif %}
+              </td>
+              <td style="font-size: 0.8rem; color: var(--text-secondary);">{{ py.created_at|datetime_format }}</td>
+              <td>
+                {% if py.status == 'captured' %}
+                  <a href="{{ url_for('subscription.payment_invoice', payment_id=py.id) }}" target="_blank"
+                    class="btn btn-secondary btn-sm" style="font-size: 0.75rem; padding: 4px 10px;">
+                    📄 Receipt
+                  </a>
+                {% else %}—{% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p style="text-align: center; color: var(--text-muted); padding: 32px 0;">No payment records found.</p>
+  {% endif %}
+</div>
+{% endblock %}
+
+
+{# ══════════════════════════════════════════════════════════════════
+   PAYMENT MODAL — Rendered at body level via extra_scripts block
+   ══════════════════════════════════════════════════════════════════ #}
+{% block extra_scripts %}
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+
+
+<!-- ══ MODAL HTML ══ -->
+<div id="payModal" onclick="pmBackdropClick(event)">
+  <div class="pm-panel">
+    <!-- Header -->
+    <div class="pm-head">
+      <div class="pm-head-txt">
+        <p>NEXORA CRM &mdash; SECURE CHECKOUT</p>
+        <h3 id="pmTitle">Upgrade Plan</h3>
+      </div>
+      <button class="pm-close" onclick="closePayModal()" aria-label="Close">&times;</button>
+    </div>
+
+    <!-- Body -->
+    <div class="pm-body">
+
+      <!-- Tabs -->
+      <div class="pm-tabs">
+        <button class="pm-tab pm-tab-active" id="tabUpi" onclick="pmSwitchTab('upi')">
+          📱 UPI QR Scanner
+        </button>
+        <button class="pm-tab" id="tabRzp" onclick="pmSwitchTab('rzp')">
+          💳 Card / Netbanking
+        </button>
+      </div>
+
+      <!-- ── UPI QR Tab ── -->
+      <div class="pm-panel-content pm-active" id="panelUpi">
+        <!-- QR Code -->
+        <div class="pm-qr-box">
+          <img id="pmQrImg"
+               src="{{ url_for('static', filename='images/upi_qr_code.png') }}"
+               alt="NEXORA CRM — Scan to Pay via UPI"
+               onerror="this.style.display='none'; document.getElementById('pmQrFallback').style.display='block';">
+          <div id="pmQrFallback" style="display:none; padding:20px; color:#64748B; font-size:0.85rem; text-align:center;">
+            ⚠️ QR code image not loaded.<br>
+            <small>Please ensure <code>app/static/images/upi_qr_code.png</code> exists.</small>
+          </div>
+          <div style="margin-top: 10px;">
+            <span style="font-size: 0.82rem; color: #64748B; display: block; margin-bottom: 2px;">Scan &amp; pay this exact amount:</span>
+            <span class="pm-amount" id="pmAmountUpi">₹2,499</span>
+            <span class="pm-badge">Zero Gateway Fee &bull; GPay / PhonePe / Paytm</span>
+          </div>
+        </div>
+
+        <!-- Step 1: UTR -->
+        <div class="pm-field">
+          <label>
+            Step 1 &mdash; UTR / UPI Reference Number
+            <span style="color: #DC2626;">*</span>
+            <span style="font-weight: 400; color: #94A3B8; float: right; font-size: 0.75rem;">From GPay / PhonePe / Paytm</span>
+          </label>
+          <input type="text" id="pmUtr" placeholder="e.g. 429812984712 (min 6 digits)" maxlength="24" autocomplete="off">
+        </div>
+
+        <!-- Step 2: OTP -->
+        <div class="pm-field">
+          <label>Step 2 &mdash; Mobile OTP Verification <span style="color: #DC2626;">*</span></label>
+          <div class="pm-otp-row">
+            <input type="text" id="pmOtp" placeholder="6-digit OTP" maxlength="6" inputmode="numeric" autocomplete="one-time-code">
+            <button class="pm-btn-otp" id="btnSendOtp" onclick="pmSendOtp()">Send OTP</button>
+          </div>
+          <div class="pm-otp-msg" id="pmOtpMsg"></div>
+        </div>
+
+        <div class="pm-err" id="pmUpiErr"></div>
+
+        <button class="pm-btn-pay" id="btnUpiConfirm" onclick="pmSubmitUpi()">
+          ✓ Verify &amp; Activate Subscription &rarr;
+        </button>
+        <p class="pm-footnote">
+          🔒 Subscription activates only after valid UTR + OTP verification.<br>
+          Your plan will be active immediately on success.
+        </p>
+      </div>
+
+      <!-- ── Razorpay Online Checkout Tab ── -->
+      <div class="pm-panel-content" id="panelRzp">
+        <div style="text-align: center; padding: 14px 0 18px;">
+          <div style="font-size: 0.85rem; color: #64748B; margin-bottom: 6px;">Total amount to pay:</div>
+          <span class="pm-amount" id="pmAmountRzp">₹2,499</span>
+          <div style="margin-top: 6px;">
+            <span class="pm-badge" style="background:#EEF2FF; color:#4F46E5; border-color:#C7D2FE;">
+              Secured by Razorpay Standard Checkout &bull; 100% Safe
+            </span>
+          </div>
+        </div>
+
+        <div class="pm-rzp-info">
+          <strong>Direct Instant Activation:</strong>
+          <p style="margin: 6px 0 0; color: #64748B; font-size: 0.82rem; line-height: 1.6;">
+            Opens the official Razorpay Checkout popup directly on this page. Supports all Indian payment options with instant confirmation and invoice download.
+          </p>
+        </div>
+
+        <div class="pm-rzp-info" style="font-size: 0.82rem; color: #64748B;">
+          <strong>Accepted Methods:</strong><br>
+          💳 Credit &amp; Debit Cards &nbsp;&bull;&nbsp; 📱 UPI (GPay, PhonePe, Paytm) &nbsp;&bull;&nbsp; 🏦 Netbanking &nbsp;&bull;&nbsp; 👛 Wallets
+        </div>
+
+        <div class="pm-err" id="pmRzpErr"></div>
+
+        <button class="pm-btn-pay" id="btnRzpCheckout" onclick="pmStartRazorpayCheckout()">
+          💳 Pay with Razorpay &rarr;
+        </button>
+        <p class="pm-footnote">🔒 Instant verification. Subscription and invoice receipt are issued automatically upon successful payment.</p>
+      </div>
+
+    </div><!-- /pm-body -->
+  </div><!-- /pm-panel -->
+</div><!-- /payModal -->
+
+<!-- ══ Success Overlay ══ -->
+<div id="pmSuccessOverlay">
+  <div class="pm-success-box">
+    <div class="pm-success-icon">🎉</div>
+    <h2 id="pmSuccessTitle">Payment Successful!</h2>
+    <p id="pmSuccessMsg">Your subscription has been activated.</p>
+    <a href="#" id="pmReceiptBtn" target="_blank" class="pm-receipt-btn" style="display:none;">
+      📄 Download Receipt
+    </a>
+    <button class="pm-reload-btn" onclick="window.location.reload()">
+      ↻ Refresh Dashboard
+    </button>
+  </div>
+</div>
+
+<!-- ══ JavaScript ══ -->
+<script>
+/* ── State ── */
+var _selPlan = 'growth', _selName = 'Growth Pro';
+var _selMonthly = 2499, _selYearly = 24990;
+var _billingCycle = 'monthly';
+
+/* CSRF token helper */
+function _csrf() {
+  var m = document.querySelector('meta[name="csrf-token"]');
+  return m ? m.getAttribute('content') : '';
+}
+
+/* ── Billing Toggle ── */
+function toggleBillingCycle(isYearly) {
+  _billingCycle = isYearly ? 'yearly' : 'monthly';
+  var knob  = document.getElementById('toggleKnob');
+  var track = document.getElementById('toggleTrack');
+  knob.style.transform = isYearly ? 'translateX(24px)' : 'translateX(0)';
+  track.style.backgroundColor = isYearly ? '#4F46E5' : '#CBD5E1';
+  document.getElementById('labelMonthly').style.color = isYearly ? '#94A3B8' : '#1E293B';
+  document.getElementById('labelYearly').style.color  = isYearly ? '#1E293B' : '#94A3B8';
+  document.querySelectorAll('.price-monthly,.price-sub-monthly').forEach(function(el) {
+    el.style.display = isYearly ? 'none' : 'inline';
+  });
+  document.querySelectorAll('.price-yearly,.price-sub-yearly').forEach(function(el) {
+    el.style.display = isYearly ? 'inline' : 'none';
+  });
+}
+
+/* ── Open / Close Modal ── */
+function openPayModal(planKey, planName, monthly, yearly) {
+  _selPlan = planKey; _selName = planName;
+  _selMonthly = monthly; _selYearly = yearly;
+
+  var price = _billingCycle === 'yearly' ? yearly : monthly;
+  var fmt = price.toLocaleString('en-IN');
+  var cycleLabel = _billingCycle.toUpperCase();
+
+  document.getElementById('pmTitle').textContent = 'Upgrade to ' + planName + ' (' + cycleLabel + ')';
+  document.getElementById('pmAmountUpi').textContent = '₹' + fmt;
+  document.getElementById('pmAmountRzp').textContent = '₹' + fmt;
+
+  /* Reset all fields */
+  document.getElementById('pmUtr').value = '';
+  document.getElementById('pmOtp').value = '';
+  document.getElementById('pmOtpMsg').innerHTML = '';
+  document.getElementById('pmUpiErr').style.display = 'none';
+  document.getElementById('pmRzpErr').style.display = 'none';
+
+  var btnRzp = document.getElementById('btnRzpCheckout');
+  if (btnRzp) { btnRzp.disabled = false; btnRzp.textContent = '💳 Pay with Razorpay →'; }
+
+  var btnU = document.getElementById('btnUpiConfirm');
+  if (btnU) { btnU.disabled = false; btnU.textContent = '✓ Verify & Activate Subscription →'; }
+
+  var btnOpenR = document.getElementById('btnOpenRzp');
+  if (btnOpenR) { btnOpenR.disabled = false; btnOpenR.textContent = '🔗 Open Razorpay & Pay →'; }
+
+  var btnConfirmR = document.getElementById('btnConfirmRzp');
+  if (btnConfirmR) { btnConfirmR.disabled = false; btnConfirmR.textContent = '✓ Confirm Payment & Activate →'; }
+
+  var btnO = document.getElementById('btnSendOtp');
+  if (btnO) { btnO.disabled = false; btnO.textContent = 'Send OTP'; }
+
+  pmSwitchTab('upi');
+
+  document.getElementById('payModal').classList.add('pm-open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closePayModal() {
+  document.getElementById('payModal').classList.remove('pm-open');
+  document.body.style.overflow = '';
+}
+
+function pmBackdropClick(e) {
+  if (e.target && e.target.id === 'payModal') closePayModal();
+}
+
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closePayModal();
+});
+
+/* ── Tab Switch ── */
+function pmSwitchTab(tab) {
+  document.getElementById('tabUpi').classList.toggle('pm-tab-active', tab === 'upi');
+  document.getElementById('tabRzp').classList.toggle('pm-tab-active', tab === 'rzp');
+  document.getElementById('panelUpi').classList.toggle('pm-active', tab === 'upi');
+  document.getElementById('panelRzp').classList.toggle('pm-active', tab === 'rzp');
+}
+
+/* ── Show Success Overlay ── */
+function pmShowSuccess(title, msg, invoiceUrl) {
+  document.getElementById('pmSuccessTitle').textContent = title || 'Payment Successful!';
+  document.getElementById('pmSuccessMsg').textContent = msg || 'Your subscription is now active.';
+  var btn = document.getElementById('pmReceiptBtn');
+  if (invoiceUrl) {
+    btn.href = invoiceUrl;
+    btn.style.display = 'inline-block';
+  } else {
+    btn.style.display = 'none';
+  }
+  document.getElementById('pmSuccessOverlay').classList.add('pm-open');
+}
+
+/* ── OTP ── */
+function pmSendOtp() {
+  var btn = document.getElementById('btnSendOtp');
+  var msg = document.getElementById('pmOtpMsg');
+  btn.disabled = true; btn.textContent = 'Sending…';
+
+  var fd = new FormData();
+  fd.append('plan', _selPlan);
+  fd.append('billing_cycle', _billingCycle);
+
+  fetch("{{ url_for('subscription.send_otp') }}", {
+    method: 'POST',
+    headers: { 'X-CSRFToken': _csrf() },
+    body: fd
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(d) {
+    btn.disabled = false; btn.textContent = 'Resend OTP';
+    if (d.success) {
+      msg.innerHTML = '<span style="color:#059669;font-weight:600;">✓ OTP sent! &nbsp;Demo OTP: <strong style="font-size:1rem;letter-spacing:2px;">' + d.demo_otp + '</strong></span>';
+      document.getElementById('pmOtp').value = d.demo_otp;
+    } else {
+      msg.innerHTML = '<span style="color:#DC2626;">' + (d.error || 'Failed to send OTP. Please retry.') + '</span>';
+    }
+  })
+  .catch(function() {
+    btn.disabled = false; btn.textContent = 'Send OTP';
+    msg.innerHTML = '<span style="color:#DC2626;">Network error. Check your connection.</span>';
+  });
+}
+
+/* ── UPI Verification ── */
+function pmSubmitUpi() {
+  var utr    = document.getElementById('pmUtr').value.trim();
+  var otp    = document.getElementById('pmOtp').value.trim();
+  var errBox = document.getElementById('pmUpiErr');
+  var btn    = document.getElementById('btnUpiConfirm');
+
+  errBox.style.display = 'none';
+
+  if (!utr || utr.length < 6) {
+    errBox.textContent = 'Please enter the UTR / UPI Reference Number (minimum 6 digits) from your payment app.';
+    errBox.style.display = 'block'; return;
+  }
+  if (!otp || otp.length < 4) {
+    errBox.textContent = 'Please enter the OTP you received. Click "Send OTP" first.';
+    errBox.style.display = 'block'; return;
+  }
+
+  btn.disabled = true; btn.textContent = '⏳ Verifying with Bank…';
+
+  fetch("{{ url_for('subscription.verify_upi_qr') }}", {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': _csrf()
+    },
+    body: JSON.stringify({
+      utr_number: utr, otp: otp,
+      plan: _selPlan, billing_cycle: _billingCycle
+    })
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(res) {
+    btn.disabled = false; btn.textContent = '✓ Verify & Activate Subscription →';
+    if (res.success) {
+      closePayModal();
+      pmShowSuccess('Payment Verified! 🎉', res.message, res.invoice_url);
+    } else {
+      errBox.textContent = res.error || 'Payment verification failed. Please check your UTR and OTP.';
+      errBox.style.display = 'block';
+    }
+  })
+  .catch(function() {
+    btn.disabled = false; btn.textContent = '✓ Verify & Activate Subscription →';
+    errBox.textContent = 'Network error. Please check your connection and try again.';
+    errBox.style.display = 'block';
+  });
+}
+
+/* ── Razorpay Standard Checkout ── */
+function pmStartRazorpayCheckout() {
+  var errBox = document.getElementById('pmRzpErr');
+  var btn = document.getElementById('btnRzpCheckout');
+  errBox.style.display = 'none';
+  btn.disabled = true;
+  btn.textContent = '⏳ Initializing secure checkout…';
+
+  var fd = new FormData();
+  fd.append('plan', _selPlan);
+  fd.append('billing_cycle', _billingCycle);
+  fd.append('csrf_token', _csrf());
+
+  fetch("{{ url_for('subscription.create_order') }}", {
+    method: 'POST',
+    headers: { 'X-CSRFToken': _csrf() },
+    body: fd
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(data) {
+    if (!data.success) {
+      btn.disabled = false;
+      btn.textContent = '💳 Pay with Razorpay →';
+      errBox.textContent = data.error || 'Failed to create payment order.';
+      errBox.style.display = 'block';
+      return;
+    }
+
+    if (data.is_free) {
+      window.location.reload();
+      return;
+    }
+
+    var order = data.order;
+
+    if (typeof Razorpay === 'undefined') {
+      btn.disabled = false;
+      btn.textContent = '💳 Pay with Razorpay →';
+      errBox.textContent = 'Razorpay SDK could not be loaded. Please check your internet connection or use UPI scanner.';
+      errBox.style.display = 'block';
+      return;
+    }
+
+    var options = {
+      key: order.key_id,
+      amount: order.amount,
+      currency: order.currency || 'INR',
+      name: 'NEXORA CRM',
+      description: _selName + ' Subscription (' + _billingCycle + ')',
+      order_id: order.id,
+      prefill: {
+        name: data.business_name || '',
+        email: data.user_email || '',
+        contact: data.user_phone || ''
+      },
+      theme: { color: '#4F46E5' },
+      handler: function(response) {
+        btn.textContent = '⏳ Verifying payment signature…';
+        fetch("{{ url_for('subscription.verify_payment') }}", {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': _csrf()
+          },
+          body: JSON.stringify({
+            razorpay_order_id: response.razorpay_order_id,
+            razorpay_payment_id: response.razorpay_payment_id,
+            razorpay_signature: response.razorpay_signature,
+            plan: _selPlan,
+            billing_cycle: _billingCycle
+          })
+        })
+        .then(function(res) { return res.json(); })
+        .then(function(verifyRes) {
+          btn.disabled = false;
+          btn.textContent = '💳 Pay with Razorpay →';
+          if (verifyRes.success) {
+            closePayModal();
+            pmShowSuccess('Payment Verified! 🎉', verifyRes.message, verifyRes.invoice_url);
+          } else {
+            errBox.textContent = verifyRes.error || 'Payment verification failed.';
+            errBox.style.display = 'block';
+          }
+        })
+        .catch(function() {
+          btn.disabled = false;
+          btn.textContent = '💳 Pay with Razorpay →';
+          errBox.textContent = 'Network error while verifying payment.';
+          errBox.style.display = 'block';
+        });
+      },
+      modal: {
+        ondismiss: function() {
+          btn.disabled = false;
+          btn.textContent = '💳 Pay with Razorpay →';
+        }
+      }
+    };
+
+    var rzp1 = new Razorpay(options);
+    rzp1.on('payment.failed', function(resp) {
+      btn.disabled = false;
+      btn.textContent = '💳 Pay with Razorpay →';
+      errBox.textContent = 'Payment failed: ' + (resp.error.description || 'Transaction declined');
+      errBox.style.display = 'block';
+    });
+    rzp1.open();
+  })
+  .catch(function(err) {
+    btn.disabled = false;
+    btn.textContent = '💳 Pay with Razorpay →';
+    errBox.textContent = 'Network error while initiating payment.';
+    errBox.style.display = 'block';
+  });
+}
+</script>
+{% endblock %}
